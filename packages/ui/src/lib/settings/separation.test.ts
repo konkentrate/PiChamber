@@ -203,6 +203,15 @@ describe("settings separation for snippets and prompt templates", () => {
     expect(promptResults.some((r) => r.page === "snippets")).toBe(false);
   });
 
+  test("finds moving wallpaper in open sessions", () => {
+    const results = buildSettingsSearchResults({
+      query: "moving wallpaper in open sessions",
+      runtimeCtx,
+      getPageTitle,
+    });
+    expect(results.some((result) => result.id === "appearance.wallpaper-session-motion")).toBe(true);
+  });
+
   test("finds the wrap-lines default from word-wrap queries", () => {
     for (const query of ["word wrap", "Word wrap", "soft wrap", "line wrap"]) {
       const results = buildSettingsSearchResults({

@@ -248,6 +248,9 @@ export const applyDesktopUiPreferences = (settings: DesktopSettings): void => {
   if (typeof settings.draftWallpaperInSessions === 'boolean' && settings.draftWallpaperInSessions !== store.draftWallpaperInSessions) {
     store.setDraftWallpaperInSessions(settings.draftWallpaperInSessions);
   }
+  if (typeof settings.draftWallpaperSessionMotion === 'boolean' && settings.draftWallpaperSessionMotion !== store.draftWallpaperSessionMotion) {
+    store.setDraftWallpaperSessionMotion(settings.draftWallpaperSessionMotion);
+  }
   if (
     (settings.draftWallpaperImageVersion === null || isWallpaperImageVersion(settings.draftWallpaperImageVersion))
     && settings.draftWallpaperImageVersion !== store.draftWallpaperImageVersion

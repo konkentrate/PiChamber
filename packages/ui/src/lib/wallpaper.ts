@@ -20,6 +20,13 @@ export const isWallpaper = (value: unknown): value is Wallpaper =>
 /** Whether a wallpaper can drift, with or without a picture. Grain always holds still. */
 export const wallpaperCanMove = (wallpaper: Wallpaper): boolean => wallpaper !== 'none' && wallpaper !== 'grain';
 
+/** Whether a wallpaper should drift: turned on, a pattern that can move, and reduced motion off. */
+export const shouldMoveWallpaper = (
+  wallpaper: Wallpaper,
+  motion: boolean,
+  reducedMotion: boolean,
+): boolean => motion && !reducedMotion && wallpaperCanMove(wallpaper);
+
 /** Whether dither, ASCII or halftone follow a picture's light and dark, not the field's noise. */
 export const followsPictureShape = (wallpaper: Wallpaper): boolean =>
   wallpaper === 'dither' || wallpaper === 'ascii' || wallpaper === 'halftone';

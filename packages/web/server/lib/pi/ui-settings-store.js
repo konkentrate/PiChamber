@@ -48,7 +48,7 @@ const PORTABLE_FIELDS = new Set([
   'filesViewShowGitignored',
   'responseStyleEnabled', 'responseStylePreset', 'responseStyleCustomInstructions',
   'draftStarters', 'draftStartersVisible', 'draftStartersScheduleTaskAdded', 'draftWallpaper', 'draftWallpaperMotion',
-  'draftWallpaperPicture', 'draftWallpaperInSessions', 'draftWallpaperImageVersion',
+  'draftWallpaperPicture', 'draftWallpaperInSessions', 'draftWallpaperSessionMotion', 'draftWallpaperImageVersion',
   'autoCreateWorktree', 'globalBehaviorPrompt', 'skillCatalogs',
 ]);
 

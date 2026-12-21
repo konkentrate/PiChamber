@@ -342,6 +342,7 @@ export const materializeAuthoritativeUiSettings = (
     draftWallpaperMotion: defaults.draftWallpaperMotion,
     draftWallpaperPicture: defaults.draftWallpaperPicture,
     draftWallpaperInSessions: defaults.draftWallpaperInSessions,
+    draftWallpaperSessionMotion: defaults.draftWallpaperSessionMotion,
     draftWallpaperImageVersion: defaults.draftWallpaperImageVersion,
     fontSize: defaults.fontSize,
     terminalFontSize: defaults.terminalFontSize,

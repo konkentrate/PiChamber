@@ -14,6 +14,7 @@ import {
   pictureDensity,
   wallpaperFade,
   wallpaperCanMove,
+  shouldMoveWallpaper,
   sampleWallpaper,
   wallpaperDensity,
 } from './wallpaper';
@@ -37,6 +38,15 @@ describe('wallpaper', () => {
     expect(['dither', 'ascii', 'halftone', 'strands'].every((w) => wallpaperCanMove(w as never))).toBe(true);
     expect(wallpaperCanMove('none')).toBe(false);
     expect(wallpaperCanMove('grain')).toBe(false);
+  });
+
+  test('a wallpaper moves only when switched on, able to move, and not reduced motion', () => {
+    expect(shouldMoveWallpaper('dither', true, false)).toBe(true);
+    expect(shouldMoveWallpaper('strands', true, false)).toBe(true);
+    expect(shouldMoveWallpaper('dither', false, false)).toBe(false);
+    expect(shouldMoveWallpaper('dither', true, true)).toBe(false);
+    expect(shouldMoveWallpaper('grain', true, false)).toBe(false);
+    expect(shouldMoveWallpaper('none', true, false)).toBe(false);
   });
 
   test('the Bayer thresholds cover (0, 1) once each per 8x8 tile', () => {

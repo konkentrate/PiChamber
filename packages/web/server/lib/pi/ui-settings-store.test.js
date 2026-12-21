@@ -182,6 +182,24 @@ describe('Pi UI settings store', () => {
     await expect(store.read()).resolves.toMatchObject({ desktopUpdateChannel: 'rc', serverUpdateChannel: 'stable' });
   });
 
+  it('round-trips the wallpaper session motion setting in the portable file', async () => {
+    const { file, runtimeFile, store } = await makeStore();
+
+    await expect(store.write({ draftWallpaperSessionMotion: true })).resolves.toMatchObject({
+      draftWallpaperSessionMotion: true,
+    });
+    await expect(readJson(file)).resolves.toMatchObject({
+      draftWallpaperSessionMotion: true,
+    });
+    await expect(readJson(runtimeFile)).resolves.not.toHaveProperty('draftWallpaperSessionMotion');
+    await expect(store.read()).resolves.toMatchObject({ draftWallpaperSessionMotion: true });
+
+    await expect(store.write({ draftWallpaperSessionMotion: false })).resolves.toMatchObject({
+      draftWallpaperSessionMotion: false,
+    });
+    await expect(store.read()).resolves.toMatchObject({ draftWallpaperSessionMotion: false });
+  });
+
   it('rejects prototype-polluting keys', async () => {
     const { store } = await makeStore();
     const changes = JSON.parse('{"__proto__":{"polluted":true}}');

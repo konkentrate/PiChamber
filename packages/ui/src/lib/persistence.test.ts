@@ -19,6 +19,8 @@ import {
 } from './persistence';
 import { switchRuntimeEndpoint } from './runtime-switch';
 import { sanitizeWebSettings } from './persistence/settingsSanitizers';
+import { materializeAuthoritativeUiSettings } from './persistence/settingsFieldSanitizers';
+import { applyDesktopUiPreferences } from './persistence/settingsStoreSync';
 
 type TestWindow = {
   __PICHAMBER_HOME__?: string;
@@ -1028,5 +1030,28 @@ describe('updateDesktopSettings', () => {
     expect(sanitizeWebSettings({ notifyOnInputNeeded: true })?.notifyOnInputNeeded).toBe(true);
     expect(sanitizeWebSettings({ notifyOnInputNeeded: 'yes' })?.notifyOnInputNeeded).toBeUndefined();
     expect(sanitizeWebSettings({})?.notifyOnInputNeeded).toBeUndefined();
+  });
+
+  test('keeps the wallpaper session motion toggle boolean and off by default', () => {
+    expect(sanitizeWebSettings({ draftWallpaperSessionMotion: false })?.draftWallpaperSessionMotion).toBe(false);
+    expect(sanitizeWebSettings({ draftWallpaperSessionMotion: true })?.draftWallpaperSessionMotion).toBe(true);
+    expect(sanitizeWebSettings({ draftWallpaperSessionMotion: 'true' })?.draftWallpaperSessionMotion).toBeUndefined();
+    expect(sanitizeWebSettings({ draftWallpaperSessionMotion: 1 })?.draftWallpaperSessionMotion).toBeUndefined();
+    expect(sanitizeWebSettings({})?.draftWallpaperSessionMotion).toBeUndefined();
+
+    expect(materializeAuthoritativeUiSettings({}).draftWallpaperSessionMotion).toBe(false);
+    expect(materializeAuthoritativeUiSettings({ draftWallpaperSessionMotion: true }).draftWallpaperSessionMotion).toBe(true);
+  });
+
+  test('applies the authoritative wallpaper session motion setting and resets omitted values to off', () => {
+    useUIStore.getState().setDraftWallpaperSessionMotion(true);
+    applyDesktopUiPreferences(materializeAuthoritativeUiSettings({ draftWallpaperSessionMotion: false }));
+    expect(useUIStore.getState().draftWallpaperSessionMotion).toBe(false);
+
+    applyDesktopUiPreferences(materializeAuthoritativeUiSettings({ draftWallpaperSessionMotion: true }));
+    expect(useUIStore.getState().draftWallpaperSessionMotion).toBe(true);
+
+    applyDesktopUiPreferences(materializeAuthoritativeUiSettings({}));
+    expect(useUIStore.getState().draftWallpaperSessionMotion).toBe(false);
   });
 });

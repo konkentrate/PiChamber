@@ -174,8 +174,10 @@ interface UIStore {
   draftWallpaperMotion: boolean;
   /** Whether the uploaded picture shows behind the wallpaper, which then takes its colours. */
   draftWallpaperPicture: boolean;
-  /** Whether the wallpaper also shows, still and faint, at the top of open sessions. */
+  /** Whether the wallpaper also shows, faint, at the top of open sessions. */
   draftWallpaperInSessions: boolean;
+  /** Whether the wallpaper also drifts in open sessions; off by default, reduced motion still keeps it still. */
+  draftWallpaperSessionMotion: boolean;
   /** Version of the server's wallpaper picture; null when there is none. */
   draftWallpaperImageVersion: string | null;
   terminalFontSize: number;
@@ -337,6 +339,7 @@ interface UIStore {
   setDraftWallpaperMotion: (value: boolean) => void;
   setDraftWallpaperPicture: (value: boolean) => void;
   setDraftWallpaperInSessions: (value: boolean) => void;
+  setDraftWallpaperSessionMotion: (value: boolean) => void;
   setDraftWallpaperImageVersion: (value: string | null) => void;
   setTerminalFontSize: (size: number) => void;
   setTerminalShell: (shell: TerminalShell) => void;
@@ -529,6 +532,7 @@ export const useUIStore = create<UIStore>()(
         draftWallpaperMotion: true,
         draftWallpaperPicture: false,
         draftWallpaperInSessions: false,
+        draftWallpaperSessionMotion: false,
         draftWallpaperImageVersion: null,
         isExpandedInput: false,
         shortcutOverrides: {},
@@ -1286,6 +1290,10 @@ export const useUIStore = create<UIStore>()(
 
         setDraftWallpaperInSessions: (value) => {
           set({ draftWallpaperInSessions: value === true });
+        },
+
+        setDraftWallpaperSessionMotion: (value) => {
+          set({ draftWallpaperSessionMotion: value === true });
         },
 
         setDraftWallpaperImageVersion: (value) => {
@@ -2051,6 +2059,7 @@ export const useUIStore = create<UIStore>()(
           draftWallpaperMotion: state.draftWallpaperMotion,
           draftWallpaperPicture: state.draftWallpaperPicture,
           draftWallpaperInSessions: state.draftWallpaperInSessions,
+          draftWallpaperSessionMotion: state.draftWallpaperSessionMotion,
           draftWallpaperImageVersion: state.draftWallpaperImageVersion,
           shortcutOverrides: state.shortcutOverrides,
           fileEditorKeymap: state.fileEditorKeymap,

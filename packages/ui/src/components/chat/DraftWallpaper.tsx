@@ -4,7 +4,7 @@ import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useWallpaperPicture } from '@/hooks/useWallpaperPicture';
 import { parseColor } from '@/lib/theme/contrast';
 import { cn } from '@/lib/utils';
-import { wallpaperCanMove, type Wallpaper, type WallpaperFade } from '@/lib/wallpaper';
+import { shouldMoveWallpaper, type Wallpaper, type WallpaperFade } from '@/lib/wallpaper';
 import { useUIStore } from '@/stores/useUIStore';
 
 import {
@@ -63,7 +63,7 @@ export const DraftWallpaper: React.FC<{ fade: WallpaperFade }> = ({ fade }) => {
     <WallpaperCanvas
       wallpaper={wallpaper}
       picture={picture}
-      moving={motion && !reducedMotion && wallpaperCanMove(wallpaper)}
+      moving={shouldMoveWallpaper(wallpaper, motion, reducedMotion)}
       className="absolute inset-0 -z-10"
       // Drawn into the canvas: a CSS mask on a canvas this large sometimes
       // left a strip unmasked in Chrome.
@@ -73,19 +73,23 @@ export const DraftWallpaper: React.FC<{ fade: WallpaperFade }> = ({ fade }) => {
 };
 
 /**
- * The same wallpaper at the top of an open session, when turned on: fainter,
- * faded out well above the messages and composer, and always still, so a
- * session never spends a frame on it while you read or it works.
+ * The same wallpaper at the top of an open session, when turned on: fainter
+ * and faded out well above the messages and composer. Still by default, so a
+ * session spends no frames on it while you read or it works; when moving in
+ * open sessions is on it drifts at the same low rate as the new-session
+ * screen.
  */
 export const SessionWallpaper: React.FC = () => {
   const enabled = useUIStore((state) => state.draftWallpaperInSessions);
+  const sessionMotion = useUIStore((state) => state.draftWallpaperSessionMotion);
+  const reducedMotion = usePrefersReducedMotion();
   const { wallpaper, picture, empty } = useWallpaperChoice();
   if (!enabled || empty) return null;
   return (
     <WallpaperCanvas
       wallpaper={wallpaper}
       picture={picture}
-      moving={false}
+      moving={shouldMoveWallpaper(wallpaper, sessionMotion, reducedMotion)}
       // A quarter strength: it is a tint behind text, not a picture to look at.
       className="absolute inset-0 -z-10 opacity-25"
       fade="session"

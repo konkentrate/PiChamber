@@ -80,8 +80,15 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'appearance.wallpaper-sessions',
     page: 'appearance',
     title: "Show in open sessions",
-    description: "Also show the wallpaper at the top of open sessions, fainter and still.",
+    description: "Also show the wallpaper at the top of open sessions, fainter and faded out above the messages.",
     keywords: ['wallpaper', 'background', 'session', 'chat', 'picture', 'everywhere'],
+  },
+  {
+    id: 'appearance.wallpaper-session-motion',
+    page: 'appearance',
+    title: "Moving wallpaper in open sessions",
+    description: "Let the wallpaper's pattern drift slowly in open sessions too.",
+    keywords: ['animate', 'animation', 'motion', 'moving', 'wallpaper', 'session', 'chat', 'drift', 'battery', 'power'],
   },
   {
     id: 'appearance.wallpaper-motion',

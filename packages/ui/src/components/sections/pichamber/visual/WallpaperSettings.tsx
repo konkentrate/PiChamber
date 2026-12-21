@@ -104,6 +104,8 @@ export const WallpaperSettings: React.FC = () => {
   const showPicture = useUIStore((state) => state.draftWallpaperPicture);
   const inSessions = useUIStore((state) => state.draftWallpaperInSessions);
   const setInSessions = useUIStore((state) => state.setDraftWallpaperInSessions);
+  const sessionMotion = useUIStore((state) => state.draftWallpaperSessionMotion);
+  const setSessionMotion = useUIStore((state) => state.setDraftWallpaperSessionMotion);
   const setShowPicture = useUIStore((state) => state.setDraftWallpaperPicture);
   const pictureVersion = useUIStore((state) => state.draftWallpaperImageVersion);
   const setPictureVersion = useUIStore((state) => state.setDraftWallpaperImageVersion);
@@ -162,7 +164,7 @@ export const WallpaperSettings: React.FC = () => {
         settingsItem="appearance.wallpaper"
         // Status, so it stays visible: nothing is turned off, it only costs more.
         description={softwareRendering
-          ? 'Hardware acceleration is off in this browser, so wallpapers are drawn on the processor. They still work; Moving wallpaper uses more of it.'
+          ? 'Hardware acceleration is off in this browser, so wallpapers are drawn on the processor. They still work; moving wallpaper in the new-session screen or open sessions uses more of it.'
           : undefined}
       >
         <SettingsRadioGroup aria-label={'Wallpaper'} className={WALLPAPER_GRID_CLASS}>
@@ -241,8 +243,23 @@ export const WallpaperSettings: React.FC = () => {
             }}
             disabled={wallpaper === 'none' && !(showPicture && pictureVersion)}
             label={'Show in open sessions'}
-            info={'Also show the wallpaper at the top of open sessions: fainter, faded out above the messages, and always still.'}
+            info={'Also show the wallpaper at the top of open sessions: fainter, faded out above the messages, and still unless moving wallpaper in open sessions is on.'}
             ariaLabel={'Show wallpaper in open sessions'}
+          />
+        </SettingsInset>
+
+        {/* Always shown so search can find it; it has nothing to move for None or Grain, or when sessions hide it. */}
+        <SettingsInset settingsItem="appearance.wallpaper-session-motion" className="pt-0">
+          <SettingsCheckboxRow
+            checked={sessionMotion}
+            onChange={(enabled) => {
+              setSessionMotion(enabled);
+              void updateDesktopSettings({ draftWallpaperSessionMotion: enabled });
+            }}
+            disabled={!inSessions || !wallpaperCanMove(wallpaper)}
+            label={'Moving wallpaper in open sessions'}
+            info={'Let the pattern drift slowly in open sessions too, at the same slow rate as the new-session screen. Grain and the picture itself stay still, and so does everything when your system asks for reduced motion. Off by default to save power.'}
+            ariaLabel={'Moving wallpaper in open sessions'}
           />
         </SettingsInset>
 

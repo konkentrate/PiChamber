@@ -161,6 +161,9 @@ export const sanitizeWebSettings = (payload: unknown): DesktopSettings | null =>
   if (typeof candidate.draftWallpaperInSessions === 'boolean') {
     result.draftWallpaperInSessions = candidate.draftWallpaperInSessions;
   }
+  if (typeof candidate.draftWallpaperSessionMotion === 'boolean') {
+    result.draftWallpaperSessionMotion = candidate.draftWallpaperSessionMotion;
+  }
   // null is a saved "no picture", so it is kept rather than dropped.
   if (candidate.draftWallpaperImageVersion === null || isWallpaperImageVersion(candidate.draftWallpaperImageVersion)) {
     result.draftWallpaperImageVersion = candidate.draftWallpaperImageVersion;

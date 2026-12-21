@@ -2050,6 +2050,7 @@ const capture = async (client, network, baseUrl, pageName, page, viewport, theme
       draftWallpaper: page.draftWallpaper ?? 'none',
       draftWallpaperPicture: false,
       draftWallpaperInSessions: page.draftWallpaperInSessions ?? false,
+      draftWallpaperSessionMotion: false,
       // Kept still so each capture shows the same frame.
       draftWallpaperMotion: false,
     }),
