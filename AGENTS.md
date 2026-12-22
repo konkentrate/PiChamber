@@ -69,6 +69,8 @@ High-value anchors:
 - Performance measurement tooling: `scripts/perf/DOCUMENTATION.md`
 - Electron: `packages/electron/README.md`
 - Mobile: `packages/mobile/README.md`
+- Pi extension API: `packages/docs/content/docs/extensions.mdx`, `packages/web/pichamber.d.ts`
+- App extensions: `packages/docs/content/docs/app-extensions.mdx`, `packages/web/pichamber-app.d.ts`, `examples/app-extensions/hello-pichamber/README.md`
 
 ## Project Skills
 

@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "hello-pichamber",
+  "name": "Hello PiChamber",
+  "version": "1.0.0",
+  "description": "Example app extension with rail panels, commands, storage, and an optional session tool.",
+  "server": "./server.js",
+  "agent": "./agent.js"
+}

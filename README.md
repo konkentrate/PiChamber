@@ -141,6 +141,8 @@ To list a package under Enhanced for PiChamber in Browse, add the `pichamber` ke
 
 The [extension docs](https://pichamber.ryder.pro/docs/extensions) cover the full API ([source](packages/docs/content/docs/extensions.mdx)). Pi's own [extension guide](https://pi.dev/docs/latest/extensions/) covers the base extension format.
 
+Global server-side **app extensions** add right-rail panels, commands, storage, and optional session tools to PiChamber itself. See the [app extension guide](packages/docs/content/docs/app-extensions.mdx) and the [hello-pichamber example](examples/app-extensions/hello-pichamber/README.md).
+
 ## Guides and community
 
 [Quick start](packages/docs/content/docs/quickstart.mdx) · [Install](packages/docs/content/docs/install.mdx) · [Connect devices](packages/docs/content/docs/connect-devices.mdx) · [Security](packages/docs/content/docs/security.mdx) · [Contributing](CONTRIBUTING.md)

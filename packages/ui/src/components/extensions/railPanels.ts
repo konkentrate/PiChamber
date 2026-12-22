@@ -32,6 +32,9 @@ const appSurfaceSources = (
     id: surface.id,
     title: surface.title,
     ...(surface.icon ? { icon: surface.icon } : {}),
+    ...(surface.badge ? { badge: surface.badge } : {}),
+    ...(surface.count !== undefined ? { count: surface.count } : {}),
+    ...(surface.attention ? { attention: surface.attention } : {}),
   }))
 );
 

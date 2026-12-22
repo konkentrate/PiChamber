@@ -1,0 +1,346 @@
+---
+title: App extensions
+description: Build global PiChamber app extensions that add server-side code, right-rail panels, commands, storage, and session tools.
+---
+
+# App extensions
+
+Agent implementation reference for global server-side app extensions. An app
+extension is separate from a Pi extension: it lives in a folder under the
+server data directory, exports `activate(api)` from a server entry, and adds a
+right-rail panel to PiChamber itself. It may also ship an optional agent entry
+that loads into PiChamber sessions as a Pi extension.
+
+Worked example: [hello-pichamber](../../../../examples/app-extensions/hello-pichamber/README.md).
+Types: [`pichamber-app.d.ts`](../../../../packages/web/pichamber-app.d.ts), shipped
+in `@pi-chamber/web/pichamber-app`.
+Pi extension API (session tools, cards, chat panels): [Pi extensions](/extensions/).
+
+## Quick contract
+
+An app extension is a folder with `pichamber-app.json` and an ESM server entry:
+
+```json
+{
+  "apiVersion": 1,
+  "id": "hello-pichamber",
+  "name": "Hello PiChamber",
+  "version": "1.0.0",
+  "description": "Optional summary.",
+  "server": "./server.js",
+  "agent": "./agent.js"
+}
+```
+
+```js
+export default async function activate(api) {
+  await api.commands.register('greet', async (args) => ({ said: args }));
+  await api.ui.panel.register({
+    id: 'main',
+    title: 'Hello',
+    icon: 'puzzle',
+    body: { blocks: [{ component: 'markdown', props: { body: 'Hi' } }] },
+  });
+  return async () => {}; // optional cleanup
+}
+```
+
+```js
+// Optional agent entry: loaded into PiChamber sessions as a Pi extension.
+export default function (pi, app) {
+  pi.registerTool({
+    name: 'hello_ping',
+    description: 'Ping the Hello app extension.',
+    parameters: { type: 'object', properties: {} },
+    async execute() { return { content: [{ type: 'text', text: `pong from ${app.id}` }] }; },
+  });
+}
+```
+
+- `activate(api)` is awaited by the server when the extension is enabled.
+  Await every `register` call. Throwing records the extension as `failed` with
+  `APP_ACTIVATION_FAILED` and clears its panels and commands.
+- Return a cleanup function to run when the extension is disabled or the server
+  shuts down. Cleanup errors are ignored.
+- The server entry is imported into the PiChamber server process. It is **not
+  sandboxed** and runs with the server user's filesystem and network access.
+  The folder is referenced in place and is not copied or modified.
+- `server.js` changes are not hot-reloaded. Disable/enable the extension, or
+  restart PiChamber, to activate changed code.
+
+## Folder, discovery, and state
+
+- PiChamber discovers direct subfolders of `<dataDir>/extensions/` that contain
+  a valid `pichamber-app.json`. The default data directory is
+  `~/.config/pichamber` (or `PICHAMBER_DATA_DIR` when set).
+- A discovered extension starts disabled. Enable it with the switch in
+  **Settings → Extensions & Plugins → App extensions**, or with:
+
+  ```http
+  PUT /api/app-extensions/<id>
+  Content-Type: application/json
+
+  { "enabled": true }
+  ```
+
+- Enabled ids live in `<dataDir>/app-extensions/enabled.json`.
+- `api.storage` lives in `<dataDir>/app-extensions/<id>/storage.json`.
+  Disabling keeps the folder and storage. There is no HTTP install/remove
+  route in this build; add or remove the folder and enable/disable the id.
+- A malformed manifest or missing entry skips that extension without affecting
+  others. The Settings row shows the error and health state.
+- In this repository, working examples live under `extensions/` (for example
+  `extensions/scheduler` and `extensions/provider-usage`). To try one in a
+  running server, copy the folder into that server's data-dir `extensions/`
+  folder, enable it, and restart the server if the server code changed.
+
+## `pichamber-app.json` manifest
+
+Unknown fields are rejected, including `capabilities`; do not copy old
+manifests that declare them.
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `apiVersion` | yes | exactly `1` |
+| `id` | yes | `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`, max 40 chars |
+| `name` | yes | non-empty string, trimmed, max 60 chars |
+| `version` | yes | semver `MAJOR.MINOR.PATCH` with optional `-`/`+` suffix |
+| `description` | no | non-empty string, trimmed, max 240 chars |
+| `server` | yes | relative path inside the folder, `.js` or `.mjs`, real file inside the folder |
+| `agent` | no | same path rules; loaded as a Pi extension in PiChamber sessions |
+
+## Host API (`activate(api)`)
+
+`api` is frozen. Every method returns a Promise. Calls run as the extension id
+and fail when the extension is disabled.
+
+| Method | Returns / behavior |
+| --- | --- |
+| `api.storage.get(key)` | Stored JSON value, or `undefined`. |
+| `api.storage.set(key, value)` | `true`. Key is a non-empty string other than `__proto__`, `prototype`, `constructor`. Value is round-tripped through JSON (`undefined` becomes `null`); use plain JSON values. |
+| `api.storage.delete(key)` | `true` when the key existed, else `false`. |
+| `api.ui.panel.register(panel)` | Registers (or replaces) a panel by `id`; returns `{ extensionId, ...panel }` and broadcasts a live `register`/`update` event. `body` is required. |
+| `api.ui.panel.update(id, patch)` | Merges the given top-level fields over the current panel and replaces `body` when given; returns the updated panel. Missing id throws `APP_PANEL_NOT_FOUND`. `id` cannot change. |
+| `api.ui.panel.remove(id)` | Removes the panel and its tab content; returns `true` if it existed. |
+| `api.commands.register(name, handler)` | Registers a command and returns `{ name }`. One leading `/` is stripped; stored names match `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`. Re-registering the same name replaces the handler. |
+
+### Panels
+
+A panel is the app extension's UI on the right rail. It is live, global to the
+server, and not saved to a session.
+
+```js
+await api.ui.panel.register({
+  id: 'main',                 // ^[a-z0-9][a-z0-9-]{0,39}$
+  title: 'Hello',             // cleaned to one line, max 40 chars
+  icon: 'puzzle',             // optional icon name; unknown names fall back to puzzle
+  badge: '3 ready',           // optional, cleaned, max 24 chars (rail tooltip/description)
+  count: 3,                   // optional integer 0..999 (rail count badge)
+  attention: 'warning',       // optional 'warning' | 'error' (rail dot; replaces count while set)
+  body: { blocks: [] },       // required: blocks or { html, data? }
+});
+```
+
+- Panels appear in the context rail's app group with rail id
+  `app:<extensionId>/<panelId>`, after the built-in rail surfaces. On mobile
+  they mirror into the workspace tabs.
+- `attention` shows a warning/error dot on the rail icon. While it is set, the
+  count badge is hidden so attention is never masked. `badge` is shown in the
+  rail item's description/tooltip.
+- `api.ui.panel.update(id, { body: { data } })` updates an HTML panel's data
+  without reloading the page. It throws `INVALID_APP_PANEL` when the panel has
+  no HTML body; for block panels send the full `{ blocks }` body.
+- Keep `html` byte-for-byte identical across data-only updates. Sending a new
+  `html` string rebuilds the frame.
+- Panel state is live: disabling the extension, removing the panel, or an
+  activation failure removes its rail item and closes/unavailable-marks an open
+  tab.
+
+### Commands
+
+```js
+await api.commands.register('greet', async (args, { extensionId, command }) => {
+  return { said: args, extensionId, command };
+});
+```
+
+- `args` is normalized to one trimmed line of at most 2,000 characters; control
+  characters become spaces. It is never `undefined` (`''` when empty).
+- Return a JSON value; `undefined` becomes `null`. Throwing fails the command
+  with `APP_COMMAND_FAILED` and the error message is cleaned to one line.
+- A panel `actions` command action and a page's `window.pichamber.run` call
+  this route directly. The command is not sent to the model or added to a chat
+  transcript.
+- Command results are returned by `POST /api/app-extensions/:id/commands/:command`
+  as `{ command, args, result }`.
+
+## Panel bodies
+
+### Blocks
+
+Blocks are the same vocabulary Pi extension cards and panels use: `markdown`,
+`kv`, `list`, `table`, `progress`, `badges`, `code`, `steps`, plus `section`,
+`items`, and `actions`. See
+[Cards of blocks](/extensions/#cards-of-blocks) for component props and limits.
+
+```js
+body: {
+  blocks: [
+    {
+      component: 'section',
+      props: {
+        title: 'Status',
+        count: 1,
+        blocks: [
+          { component: 'kv', props: { rows: [{ label: 'Jobs', value: '3 ready' }] } },
+          { component: 'actions', props: { actions: [
+            { label: 'Refresh', command: 'refresh', variant: 'outline' },
+          ] } },
+        ],
+      },
+    },
+  ],
+}
+```
+
+- Shared limits: at most 200 blocks, 500 items, 8 actions per `actions` block,
+  and 4 levels of nesting.
+- An `actions` command action runs this extension's global command route.
+  `open` actions need a session panel opener and are not drawn in app panels.
+- `items` blocks support list-then-detail in app panels: a row with non-empty
+  `detail` replaces the list with its detail and a Back bar.
+- Use `section`, `kv`, `progress`, `list`, and `items` first. They inherit
+  PiChamber typography, spacing, and theme tokens automatically.
+
+### HTML pages
+
+Use `{ html, data? }` when blocks are not enough. The page runs in the same
+sandboxed frame Visuals pages use:
+
+```js
+const page = `
+  <div id="out"></div>
+  <button id="refresh">Refresh</button>
+  <script>
+    const out = document.getElementById('out');
+    window.pichamber.onData((data) => { out.textContent = JSON.stringify(data); });
+    document.getElementById('refresh').onclick = () =>
+      window.pichamber.run('refresh').catch(() => {});
+  </script>`;
+
+await api.ui.panel.register({
+  id: 'main', title: 'Hello',
+  body: { html: page, data: { count: 0 } },
+});
+
+// Later: same html, new data — the page stays loaded.
+await api.ui.panel.update('main', { body: { data: { count: 1 } } });
+```
+
+- `html` is 1 to 256,000 characters. `data` is any JSON value. `blocks` and
+  `html` cannot be mixed in one body.
+- The frame is sandboxed with `allow-scripts` only: no PiChamber DOM,
+  `localStorage`, cookies, authenticated `fetch`, or network. Inline scripts,
+  styles, fonts, images as `data:`/`blob:`, and no external assets.
+- Theme variables: `--pc-bg`, `--pc-surface`, `--pc-fg`, `--pc-muted`,
+  `--pc-border`, `--pc-accent`, `--pc-good`, `--pc-warn`, `--pc-bad`,
+  `--pc-c1` to `--pc-c5`, `--pc-shade-1` to `--pc-shade-4`, `--pc-font`,
+  `--pc-mono`, `--pc-radius`. Plain HTML elements already inherit PiChamber
+  defaults.
+- Helper elements: `<pc-working [label]>`, `<pc-status state="done|failed|working|waiting|stopped" label? tone? show="both|mark|word">`,
+  `<pc-row heading description? step? meta? number? state? status? tone? interactive>`,
+  and `<pc-markdown>`. See [Your own pages](/extensions/#your-own-pages).
+- `window.pichamber` inside the page:
+  - `data` and `onData(callback)` — current `data` and live updates; `onData`
+    calls immediately when data exists and returns an unsubscribe.
+  - `run(command, args?)` — runs one of this extension's commands and resolves
+    with its `result` value. Honoured only right after a user click/key action
+    inside the page and frame focus, with a 250 ms minimum interval; cannot run
+    from load or timers. Rejects when it did not run.
+  - `item`, `onItem(callback)`, and `open(panel, item?)` exist for parity with
+    Pi extension pages but are not wired to a list/detail selection on app
+    extension HTML today. Use `items` blocks for list/detail or manage the
+    selected state in `data` and page script.
+- Treat `data` as untrusted: write text with `textContent` or `<pc-markdown>`,
+  never `innerHTML`.
+
+## Optional agent entry
+
+If the manifest names `agent`, PiChamber loads that module as a Pi extension
+factory into PiChamber's session daemon while the app extension is enabled:
+
+```js
+export default function (pi, app) {
+  pi.registerTool({
+    name: 'hello_status',
+    description: 'Read the Hello app extension status.',
+    parameters: { type: 'object', properties: {} },
+    async execute() {
+      return { content: [{ type: 'text', text: `extension ${app.id}` }] };
+    },
+  });
+}
+```
+
+- The second argument is `{ id }` with the app extension id.
+- Use the normal Pi extension API: `pi.registerTool`, `pi.registerCommand`,
+  event handlers, etc. See [Pi extensions](/extensions/).
+- Enabling/disabling the app extension syncs the daemon's extension factories.
+  Existing sessions pick up changes on the next runtime recreation or session
+  start; restart/reload to be sure.
+- The agent entry is loaded by PiChamber sessions only. A headless Pi CLI
+  process spawned by an extension does not load app-extension agent entries;
+  pass the file with `--extension` if that process needs a tool.
+- The `agent` entry can share code/data with `server.js` through files in the
+  extension folder, but they run in different processes (server process vs
+  session daemon). Use files under `<dataDir>` for shared state.
+
+## HTTP and SSE contract
+
+All routes are under `/api/app-extensions` behind the normal authenticated
+`/api` gate.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `GET /api/app-extensions` | — | `{ extensions: AppExtensionView[] }` |
+| `PUT /api/app-extensions/:id` | `{ enabled: boolean }` | Updated `AppExtensionView` |
+| `GET /api/app-extensions/surfaces` | — | `{ surfaces: AppExtensionSurface[] }` sorted by extension id then panel id |
+| `GET /api/app-extensions/events` | — | SSE stream: `snapshot` then `surface` `register`/`update`/`remove` frames |
+| `POST /api/app-extensions/:id/commands/:command` | optional `{ args?: string }` | `{ command, args, result }` |
+
+Common errors: `APP_NOT_FOUND` (404), `APP_PANEL_NOT_FOUND` (404),
+`APP_COMMAND_NOT_FOUND` (404), `APP_EXTENSION_DISABLED` (409),
+`INVALID_APP_REQUEST` / `INVALID_APP_PANEL` / `INVALID_APP_COMMAND` /
+`INVALID_APP_STORAGE` (400), `APP_COMMAND_FAILED` / `APP_ACTIVATION_FAILED`
+(500), `APP_EXTENSIONS_UNREADABLE` (500).
+
+## Testing and validation
+
+- Manifest and server service tests:
+  `packages/web/server/lib/app-extensions/app-extensions.test.js`
+- UI panel, rail, and HTML bridge tests:
+  `packages/ui/src/components/extensions/app/AppExtensionUi.test.tsx`,
+  `packages/ui/src/components/extensions/app/AppExtensionFrame.bridge.test.ts`
+- Type check the server entry with `node --check <extension>/server.js` and
+  validate the manifest with `readAppExtension` from
+  `packages/web/server/lib/app-extensions/manifest.js`.
+- Run `bun run docs:validate` after editing docs or sidebar links.
+- Run focused tests with `bun run test:web` (Vitest) and `bun run test:ui`
+  (Bun isolated tests), or the package-scoped commands in `packages/web` and
+  `packages/ui`.
+
+## Current limits
+
+- UI surface kind is right-rail panel only in this build. There is no
+  screen/sidebar/settings/rail surface API, no `api.notifications`, no
+  per-extension HTTP route namespace, and no install/remove HTTP route.
+- App extension code is trusted server code: enabling a folder grants it the
+  server user's access. There is no per-extension permission system.
+- Extension state is per server/data directory and shared by all connected
+  clients; there is no multi-user scoping.
+
+References: [hello-pichamber](../../../../examples/app-extensions/hello-pichamber/README.md) ·
+[`pichamber-app.d.ts`](../../../../packages/web/pichamber-app.d.ts) ·
+[server modules](../../../web/server/lib/app-extensions/service.js) ·
+[UI modules](../../../ui/src/plugins/app/store.ts) ·
+[Pi extensions](/extensions/).

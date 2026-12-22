@@ -3,22 +3,59 @@
     {
       "label": "Start here",
       "items": [
-        { "label": "Overview", "link": "/" },
-        { "label": "Install", "link": "/install/" },
-        { "label": "Quick start", "link": "/quickstart/" }
+        {
+          "label": "Overview",
+          "link": "/"
+        },
+        {
+          "label": "Install",
+          "link": "/install/"
+        },
+        {
+          "label": "Quick start",
+          "link": "/quickstart/"
+        }
       ]
     },
     {
       "label": "Run PiChamber",
       "items": [
-        { "label": "Connect devices", "link": "/connect-devices/" },
-        { "label": "CLI guide", "link": "/cli/" },
-        { "label": "Environment", "link": "/environment/" },
-        { "label": "Docker", "link": "/docker/" },
-        { "label": "Pi extensions", "link": "/extensions/" },
-        { "label": "Sandboxing", "link": "/sandboxing/" },
-        { "label": "Security", "link": "/security/" },
-        { "label": "Troubleshooting", "link": "/troubleshooting/" }
+        {
+          "label": "Connect devices",
+          "link": "/connect-devices/"
+        },
+        {
+          "label": "CLI guide",
+          "link": "/cli/"
+        },
+        {
+          "label": "Environment",
+          "link": "/environment/"
+        },
+        {
+          "label": "Docker",
+          "link": "/docker/"
+        },
+        {
+          "label": "Pi extensions",
+          "link": "/extensions/"
+        },
+        {
+          "label": "App extensions",
+          "link": "/app-extensions/"
+        },
+        {
+          "label": "Sandboxing",
+          "link": "/sandboxing/"
+        },
+        {
+          "label": "Security",
+          "link": "/security/"
+        },
+        {
+          "label": "Troubleshooting",
+          "link": "/troubleshooting/"
+        }
       ]
     }
   ]

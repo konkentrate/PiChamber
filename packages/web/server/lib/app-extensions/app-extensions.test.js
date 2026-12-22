@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -58,6 +58,23 @@ describe('app extensions core', () => {
     await service.setEnabled('demo', false);
     expect(await service.panelsSnapshot()).toEqual({ surfaces: [] });
     await service.shutdown();
+  });
+
+  it('declares the Host API and panel shapes in pichamber-app.d.ts', async () => {
+    const types = await readFile(new URL('../../../pichamber-app.d.ts', import.meta.url), 'utf8');
+    for (const name of [
+      'interface PiChamberAppApi',
+      'interface PiChamberAppPanel',
+      'interface PiChamberAppPage',
+      'readonly storage: PiChamberAppStorage',
+      'readonly ui: PiChamberAppUi',
+      'readonly commands: PiChamberAppCommands',
+      'register(panel: PiChamberAppPanel)',
+      'update(id: string, patch: PiChamberAppPanelPatch)',
+      'remove(id: string)',
+    ]) {
+      expect(types).toContain(name);
+    }
   });
 
   it('loads configured agent entries in the daemon host and swaps factories on change', async () => {
