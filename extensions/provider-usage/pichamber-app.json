@@ -1,9 +1,0 @@
-{
-  "apiVersion": 1,
-  "id": "provider-usage",
-  "name": "Provider usage",
-  "version": "1.0.0",
-  "description": "Plan limits for OpenCode Go and ChatGPT plus local token activity, as a right-rail panel.",
-  "server": "./server.js",
-  "agent": "./agent.js"
-}
