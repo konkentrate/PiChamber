@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "scheduler",
+  "name": "Scheduler",
+  "version": "1.0.0",
+  "description": "Run prompts on a cadence in a new headless Pi session.",
+  "server": "./server.js",
+  "agent": "./agent.js"
+}

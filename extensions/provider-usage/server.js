@@ -423,7 +423,7 @@ function orderedPlans() {
 function snapshot() {
   return { loading: !loaded, updatedAt: lastUpdatedAt, plans: orderedPlans(), local: localSummary };
 }
-function formatTokens(n) {
+export function formatTokens(n) {
   if (n >= 1e6)
     return `${(n / 1e6).toFixed(2).replace(/\.00$/, "")}M`;
   if (n >= 1000)
@@ -670,4 +670,14 @@ export default async function activate(api) {
     clearInterval(refreshTimerApp);
     clearInterval(localTimer);
   };
+}
+
+export async function collectUsageSnapshot() {
+  const plans = await refreshPlans({});
+  const local = await scanLocalUsage().catch(() => localSummary);
+  currentPlans = new Map(plans.filter(Boolean).map((plan) => [plan.id, plan]));
+  localSummary = local;
+  loaded = true;
+  lastUpdatedAt = Date.now();
+  return snapshot();
 }
