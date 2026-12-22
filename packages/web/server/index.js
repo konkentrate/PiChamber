@@ -119,15 +119,30 @@ const registerStaticRoutes = (app, { apiOnly }) => {
     return;
   }
   app.use(express.static(distPath, {
+    // Let the HTML route below own index.html with a content-based ETag;
+    // Nix store files all share one mtime, so stat-based validators collide
+    // across builds when a file keeps the same size.
+    index: false,
+    etag: false,
+    lastModified: false,
     setHeaders(res, filePath) {
       const cacheControl = resolveStaticCacheControl(distPath, filePath);
-      if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+      res.setHeader('Cache-Control', cacheControl ?? 'no-cache');
     },
   }));
-  app.get(/^(?!\/api|\/auth|\/health|.*\.(js|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|map)).*$/, (_req, res) => {
-    // Send relative to a root: with an absolute path, a dot folder anywhere in
-    // the install path (~/.local, ~/.nvm) makes the response a 404.
-    res.sendFile('index.html', { root: distPath });
+  const indexPath = path.join(distPath, 'index.html');
+  app.get(/^(?!\/api|\/auth|\/health|.*\.(js|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|map)).*$/, (_req, res, next) => {
+    // Relative to a root so a dot folder in the install path cannot 404.
+    // Reading the bytes gives Express a content-based ETag instead of a
+    // size+mtime one, so a new build always revalidates.
+    fs.readFile(indexPath, 'utf8', (error, html) => {
+      if (error) {
+        next(error);
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.type('html').send(html);
+    });
   });
 };
 
