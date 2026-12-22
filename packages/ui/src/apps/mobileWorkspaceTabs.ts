@@ -6,7 +6,8 @@ import { parseRailPanelId, resolvePanelIcon } from '@/lib/surfaces/panels';
  *
  * Intentional v1 parity differences with the desktop rail (see
  * `packages/ui/src/apps/DOCUMENTATION.md` and `packages/mobile/README.md`):
- * - Labels are short ("PRs", "Issues") for the narrow drawer tab strip.
+ * - Drawer tabs are icon-only with accessible labels/tooltips for the narrow
+ *   phone strip; the tablet header switcher shows the same icons as tooltips.
  * - PR detail shows Overview and Checks: the drawer renders
  *   `PullRequestsSurface hideFilesTab`. Files/review on mobile is a follow-up.
  * - No composer link picker on mobile (no attach-menu entry point).

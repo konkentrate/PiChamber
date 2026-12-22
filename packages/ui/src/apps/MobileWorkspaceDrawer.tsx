@@ -203,7 +203,7 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
     : { type: 'spring' as const, stiffness: 520, damping: 40, mass: 0.8 };
 
   const tabs = (
-    <div className="flex min-w-0 flex-1 items-center gap-0.5 py-1 overflow-x-auto overflow-y-hidden scrollbar-none" role="tablist" aria-label="Workspace" data-no-drawer-swipe="true">
+    <div className="flex min-w-0 flex-1 items-center gap-0.5 py-1 overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none" role="tablist" aria-label="Workspace" data-no-drawer-swipe="true">
       {visibleTabs.map((item) => {
         const isActive = tab === item.id;
         return (
@@ -215,15 +215,16 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
             role="tab"
             aria-selected={isActive}
             aria-label={item.label}
+            title={item.label}
             onClick={() => onTabChange(item.id)}
             className={cn(
-              'relative flex min-h-[44px] items-center justify-center gap-1 rounded-lg py-2 typography-ui-label transition-colors',
+              // Every tab is a 44px icon target; labels stay in aria-label/title
+              // so the horizontal strip fits more panels on a phone screen.
+              'relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
-              // Inactive tabs are 44px icon targets; the active tab adds its
-              // label and sizes to it rather than filling the strip.
               isActive
-                ? 'min-w-0 shrink px-2.5 text-foreground'
-                : 'size-11 shrink-0 text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
             )}
           >
             {isActive ? (
@@ -238,17 +239,6 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
               />
             ) : null}
             <Icon name={item.icon} className="relative size-5 shrink-0" />
-            {isActive ? (
-              <motion.span
-                key={item.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, x: -4 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={tabTransition}
-                className="relative truncate"
-              >
-                {item.label}
-              </motion.span>
-            ) : null}
           </motion.button>
         );
       })}
