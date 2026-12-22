@@ -71,7 +71,7 @@ import { toast } from '@/components/ui';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { buildExportFilename, downloadAsMarkdown, formatSessionAsMarkdown, saveAsMarkdownDesktop } from '@/lib/exportSession';
 import { Button } from '@/components/ui/button';
-import type { MobileWorkspaceTab, MobileWorkspaceTabDef } from '@/apps/mobileWorkspaceTabs';
+import type { MobileWorkspaceAppPanelSource, MobileWorkspaceTab, MobileWorkspaceTabDef } from '@/apps/mobileWorkspaceTabs';
 import { getVisibleMobileWorkspaceTabs } from '@/apps/mobileWorkspaceTabs';
 import {
   HeaderIconActionButton,
@@ -108,6 +108,8 @@ interface HeaderProps {
    * loads, visible with >=1 repo or on scope failure.
    */
   tabletGitHubTabsAvailable?: boolean;
+  /** Global app extension panels shown in the tablet workspace switcher. */
+  tabletAppPanels?: readonly MobileWorkspaceAppPanelSource[];
 }
 
 type HeaderSessionSnapshot = {
@@ -131,6 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
   tabletWorkspaceTab,
   onSelectTabletWorkspaceTab,
   tabletGitHubTabsAvailable = false,
+  tabletAppPanels = [],
 }) => {
   streamPerfCount('ui.header.render');
   const setSessionSwitcherOpen = useUIStore((state) => state.setSessionSwitcherOpen);
@@ -183,8 +186,8 @@ export const Header: React.FC<HeaderProps> = ({
   const { enabled: isTabletLayoutEnabled } = useTabletLayout();
   const isTabletWorkspaceMode = Boolean(isTabletLayoutEnabled && onSelectTabletWorkspaceTab && tabletWorkspaceTab !== undefined);
   const tabletWorkspaceTabs = React.useMemo<MobileWorkspaceTabDef[]>(
-    () => [...getVisibleMobileWorkspaceTabs(tabletGitHubTabsAvailable)],
-    [tabletGitHubTabsAvailable],
+    () => [...getVisibleMobileWorkspaceTabs(tabletGitHubTabsAvailable, tabletAppPanels)],
+    [tabletGitHubTabsAvailable, tabletAppPanels],
   );
   const [tabletMetadataOpen, setTabletMetadataOpen] = React.useState(false);
 

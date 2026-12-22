@@ -142,7 +142,7 @@ describe('AppExtensionSurfaceBody', () => {
 });
 
 describe('AppExtensionsSection management', () => {
-  test('renders name, version, source, capabilities, health, error, controls, open actions, and install form', () => {
+  test('renders name, version, source, capabilities, health, error, controls, and open actions', () => {
     const broken = view({
       id: 'broken',
       name: 'Broken App',
@@ -199,17 +199,12 @@ describe('AppExtensionsSection management', () => {
     expect(markup).toContain('2 active');
     expect(markup).toContain('aria-label="Demo App enabled"');
     expect(markup).toContain('aria-label="Broken App enabled"');
-    // Built-ins cannot be removed; folder extensions can.
-    expect(markup).not.toContain('aria-label="Remove Demo App"');
-    expect(markup).toContain('aria-label="Remove Broken App"');
+    // App extensions are enabled/disabled here; the panel openers stay on the row.
     expect(markup).toContain('Open Board');
     expect(markup).toContain('Open Preferences');
     expect(markup).toContain('Open Rail');
     expect(markup).toContain('In extensions folder');
     expect(markup).toContain('Found in the server');
-    expect(markup).not.toContain('aria-label="Remove Found App"');
-    expect(markup).toContain('data-settings-item="plugins.app-extensions.install"');
-    expect(markup).toContain('aria-label="App extension folder path on the server"');
   });
 
   test('shows a first-load failure with retry and an empty state as distinct results', () => {

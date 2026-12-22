@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Single top header row for the mobile/tablet workspace drawer tabs
- * (Changes / Files / Terminal / PRs / Issues).
+ * (Changes / Files / Terminal / PRs / Issues / app extension panels).
  *
  * Identical anatomy for every tab: `h-11` (44px), `border-b border-border`,
  * `bg-background` (same as the tab content), `pl-3` (12px) so the first

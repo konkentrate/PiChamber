@@ -7,10 +7,12 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { TerminalView } from '@/components/views/TerminalView';
 import { cn } from '@/lib/utils';
 import { MOBILE_DRAWER_DURATION_MS, MOBILE_DRAWER_EASING, useDrawerSwipe } from './useDrawerSwipe';
-import { getVisibleMobileWorkspaceTabs } from './mobileWorkspaceTabs';
-import type { MobileWorkspaceTab } from './mobileWorkspaceTabs';
+import { appMobileWorkspaceTabId, getVisibleMobileWorkspaceTabs } from './mobileWorkspaceTabs';
+import type { MobileWorkspaceAppPanelSource, MobileWorkspaceTab } from './mobileWorkspaceTabs';
 import { MobileSurfaceHeader } from './MobileSurfaceHeader';
 import { CONTEXT_SURFACES } from '@/lib/surfaces/registry';
+import { appRailId, resolvePanelIcon } from '@/lib/surfaces/panels';
+import { RailPanelTab } from '@/components/extensions/RailPanelTab';
 import { useUIStore } from '@/stores/useUIStore';
 
 const LazyFilesView = React.lazy(() =>
@@ -53,6 +55,7 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
   scrimRefExternal,
   rootRefExternal,
   githubTabsAvailable = false,
+  appPanels = [],
 }: {
   open: boolean;
   onClose: () => void;
@@ -70,6 +73,8 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
    * hidden while scope loads, visible with >=1 repo or on scope failure.
    */
   githubTabsAvailable?: boolean;
+  /** Global app extension panels shown as extra workspace tabs after Issues. */
+  appPanels?: readonly MobileWorkspaceAppPanelSource[];
 }) {
   const rootRef = React.useRef<HTMLElement | null>(null);
   const drawerRefInternal = React.useRef<HTMLElement>(null);
@@ -192,7 +197,7 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
 
   // GitHub tabs follow the same `github-repo` availability as the desktop
   // rail; the caller resolves it so this component stays presentation-only.
-  const visibleTabs = getVisibleMobileWorkspaceTabs(githubTabsAvailable);
+  const visibleTabs = getVisibleMobileWorkspaceTabs(githubTabsAvailable, appPanels);
   const tabTransition = prefersReducedMotion
     ? { duration: 0 }
     : { type: 'spring' as const, stiffness: 520, damping: 40, mass: 0.8 };
@@ -358,6 +363,27 @@ export const MobileWorkspaceDrawer = React.memo(function MobileWorkspaceDrawer({
             </div>
           </div>
         ) : null}
+        {appPanels.map((panel) => {
+          const panelTabId = appMobileWorkspaceTabId(panel.extensionId, panel.id);
+          if (!visitedTabs.has(panelTabId)) return null;
+          return (
+            <div key={panelTabId} className={cn('h-full', tab !== panelTabId && 'hidden')}>
+              <div className="flex h-full min-h-0 flex-col bg-background">
+                <MobileSurfaceHeader icon={resolvePanelIcon(panel.icon)} title={panel.title} />
+                <div className="min-h-0 flex-1">
+                  <ErrorBoundary>
+                    <RailPanelTab
+                      railId={appRailId(panel.extensionId, panel.id)}
+                      sessionId={null}
+                      directory=""
+                      onClose={() => onTabChange('changes')}
+                    />
+                  </ErrorBoundary>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </>
   );

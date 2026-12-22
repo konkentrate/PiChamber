@@ -18,12 +18,12 @@ import { MobileSessionsSheet } from './MobileSessionsSheet';
 import { MobileFullscreenSurface } from './MobileFullscreenSurface';
 import { MobileWorkspaceDrawer } from './MobileWorkspaceDrawer';
 import { AppExtensionRuntime } from '@/plugins/app/AppExtensionRuntime';
-import { AppExtensionPanelSheet } from '@/components/extensions/app/AppExtensionPanelSheet';
-import { useAppExtensionUiStore } from '@/plugins/app/uiStore';
+import { useAppExtensionsStore } from '@/plugins/app/store';
 import {
-  isMobileGitHubTab,
+  appMobileWorkspaceTabId,
   resolveMobileWorkspaceTab,
   sanitizeMobileWorkspaceTab,
+  type MobileWorkspaceAppPanelSource,
   type MobileWorkspaceTab,
 } from './mobileWorkspaceTabs';
 import { isGitHubRepoAvailable, toGitHubRailScopeState } from '@/lib/surfaces/registry';
@@ -114,8 +114,6 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
   }, [clearDragTimeouts]);
   const setSettingsPage = useUIStore((state) => state.setSettingsPage);
   const isArchivePageOpen = useUIStore((state) => state.isArchivePageOpen);
-  const activeAppPanel = useAppExtensionUiStore((state) => state.activePanel);
-  const closeAppPanel = useAppExtensionUiStore((state) => state.closePanel);
   const setArchivePageOpen = useUIStore((state) => state.setArchivePageOpen);
   const updateAvailable = useUpdateStore((state) => state.available);
   const updateRuntimeType = useUpdateStore((state) => state.runtimeType);
@@ -144,14 +142,26 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
   );
   const githubTabsAvailable = isGitHubRepoAvailable(githubScope);
 
-  // An active GitHub tab that becomes unavailable falls back to Changes
-  // (mobile has no rail open-tab exception; the scope failure itself
-  // renders inside the surfaces when they are available).
+  // Global app extension panels mirror the desktop rail's App extensions into
+  // the mobile workspace tabs. The stream store is populated once by
+  // AppExtensionRuntime; body updates only re-render the panel tabs.
+  const appSurfaces = useAppExtensionsStore((state) => state.surfaces);
+  const appPanels = React.useMemo<MobileWorkspaceAppPanelSource[]>(
+    () => appSurfaces.map((surface) => ({
+      extensionId: surface.extensionId,
+      id: surface.id,
+      title: surface.title,
+      ...(surface.icon ? { icon: surface.icon } : {}),
+    })),
+    [appSurfaces],
+  );
+
+  // An active GitHub tab that becomes unavailable, or an app panel tab whose
+  // extension was disabled/removed, falls back to Changes.
   React.useEffect(() => {
-    if (!githubTabsAvailable && isMobileGitHubTab(workspaceTabRaw)) {
-      setWorkspaceTabRaw(resolveMobileWorkspaceTab(workspaceTabRaw, false));
-    }
-  }, [githubTabsAvailable, workspaceTabRaw]);
+    const resolved = resolveMobileWorkspaceTab(workspaceTabRaw, githubTabsAvailable, appPanels);
+    if (resolved !== workspaceTabRaw) setWorkspaceTabRaw(resolved);
+  }, [appPanels, githubTabsAvailable, workspaceTabRaw]);
 
   // NOTE: pendingChangesDiff is intentionally NOT cleared on close — it keys
   // the persistent Changes pane in the workspace drawer, and clearing it would
@@ -291,14 +301,16 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
         openSettingsSurface(section ? 'page-content' : 'nav');
       },
       openAppPanel: (extensionId: string, id: string) => {
-        useAppExtensionUiStore.getState().openPanel({ extensionId, id });
+        closeSurface();
+        setWorkspaceTab(appMobileWorkspaceTabId(extensionId, id));
+        setWorkspaceOpenSafely(true);
       },
       openInstances: showCapacitorOnlyFeatures ? () => openSurface('instances') : undefined,
       instanceLabel: showCapacitorOnlyFeatures ? getAutoConnectTargetLabel() : null,
       openUpdate: showUpdateItem ? () => openSurface('update') : undefined,
       closeDrawers: closeAllDrawers,
     }),
-    [closeAllDrawers, openChangesSurface, openFilesSurface, openSettingsSurface, openSurface, setSettingsPage, showCapacitorOnlyFeatures, showUpdateItem],
+    [closeAllDrawers, closeSurface, openChangesSurface, openFilesSurface, openSettingsSurface, openSurface, setSettingsPage, setWorkspaceOpenSafely, setWorkspaceTab, showCapacitorOnlyFeatures, showUpdateItem],
   );
 
   // Expose the shell's panel-opening actions to the deep-link layer so pichamber:// URLs
@@ -480,10 +492,6 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
   // (opened from the drawer footer / workspace tabs), so they close before the
   // drawers underneath.
   const handleNativeBack = React.useCallback(() => {
-    if (activeAppPanel) {
-      closeAppPanel();
-      return true;
-    }
     if (isArchivePageOpen) {
       setArchivePageOpen(false);
       return true;
@@ -501,7 +509,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
       return true;
     }
     return false;
-  }, [activeAppPanel, activeSurface, closeAppPanel, closeSurface, closeWorkspace, isArchivePageOpen, sessionsSheetOpen, setArchivePageOpen, setSessionsSheetOpenSafely, workspaceOpen]);
+  }, [activeSurface, closeSurface, closeWorkspace, isArchivePageOpen, sessionsSheetOpen, setArchivePageOpen, setSessionsSheetOpenSafely, workspaceOpen]);
 
   useNativeAndroidBackButton(handleNativeBack);
 
@@ -585,6 +593,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
                 tabletWorkspaceTab={workspaceTab}
                 onSelectTabletWorkspaceTab={handleTabletWorkspaceTabSelect}
                 tabletGitHubTabsAvailable={githubTabsAvailable}
+                tabletAppPanels={appPanels}
               />
             </>
           ) : (
@@ -661,6 +670,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
                   pendingChangesDiff={pendingChangesDiff}
                   variant={workspaceAsPanel ? 'panel' : 'drawer'}
                   githubTabsAvailable={githubTabsAvailable}
+                  appPanels={appPanels}
                   drawerRefExternal={phoneRightDrawerRef as React.RefObject<HTMLElement | null>}
                   scrimRefExternal={phoneRightScrimRef as React.RefObject<HTMLButtonElement | null>}
                   rootRefExternal={phoneRightRootRef as React.RefObject<HTMLDivElement | null>}
@@ -684,6 +694,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
             onTabChange={setWorkspaceTab}
             pendingChangesDiff={pendingChangesDiff}
             githubTabsAvailable={githubTabsAvailable}
+            appPanels={appPanels}
             drawerRefExternal={phoneRightDrawerRef as React.RefObject<HTMLElement | null>}
             scrimRefExternal={phoneRightScrimRef as React.RefObject<HTMLButtonElement | null>}
             rootRefExternal={phoneRightRootRef as React.RefObject<HTMLDivElement | null>}
@@ -746,7 +757,6 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
           </MobileFullscreenSurface>
         ) : null}
 
-        <AppExtensionPanelSheet />
 
         <ErrorBoundary>
           <ArchiveView />
