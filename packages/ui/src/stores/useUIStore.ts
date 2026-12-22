@@ -12,7 +12,7 @@ import { getRuntimeKey } from '@/lib/runtime-switch';
 import { normalizeDirectoryPathKey } from '@/lib/directoryPathKey';
 import type { TerminalShell } from '@/lib/api/types';
 import { DEFAULT_SIDEBAR_VIEW_MODE, type SidebarViewMode } from '@/lib/sidebarViewMode';
-import { DEFAULT_WALLPAPER, isWallpaper, type Wallpaper } from '@/lib/wallpaper';
+import { DEFAULT_WALLPAPER, DEFAULT_WALLPAPER_SESSION_OPACITY, clampWallpaperSessionOpacity, isWallpaper, type Wallpaper } from '@/lib/wallpaper';
 import { isSessionRetentionDaysSetting } from '@/lib/sessionRetention';
 import { useFilesViewTabsStore } from './useFilesViewTabsStore';
 import {
@@ -178,6 +178,8 @@ interface UIStore {
   draftWallpaperInSessions: boolean;
   /** Whether the wallpaper also drifts in open sessions; off by default, reduced motion still keeps it still. */
   draftWallpaperSessionMotion: boolean;
+  /** How opaque the wallpaper is at the top of open sessions, in percent. */
+  draftWallpaperSessionOpacity: number;
   /** Version of the server's wallpaper picture; null when there is none. */
   draftWallpaperImageVersion: string | null;
   terminalFontSize: number;
@@ -340,6 +342,7 @@ interface UIStore {
   setDraftWallpaperPicture: (value: boolean) => void;
   setDraftWallpaperInSessions: (value: boolean) => void;
   setDraftWallpaperSessionMotion: (value: boolean) => void;
+  setDraftWallpaperSessionOpacity: (value: number) => void;
   setDraftWallpaperImageVersion: (value: string | null) => void;
   setTerminalFontSize: (size: number) => void;
   setTerminalShell: (shell: TerminalShell) => void;
@@ -533,6 +536,7 @@ export const useUIStore = create<UIStore>()(
         draftWallpaperPicture: false,
         draftWallpaperInSessions: false,
         draftWallpaperSessionMotion: false,
+        draftWallpaperSessionOpacity: DEFAULT_WALLPAPER_SESSION_OPACITY,
         draftWallpaperImageVersion: null,
         isExpandedInput: false,
         shortcutOverrides: {},
@@ -1294,6 +1298,10 @@ export const useUIStore = create<UIStore>()(
 
         setDraftWallpaperSessionMotion: (value) => {
           set({ draftWallpaperSessionMotion: value === true });
+        },
+
+        setDraftWallpaperSessionOpacity: (value) => {
+          set({ draftWallpaperSessionOpacity: clampWallpaperSessionOpacity(value) });
         },
 
         setDraftWallpaperImageVersion: (value) => {
@@ -2060,6 +2068,7 @@ export const useUIStore = create<UIStore>()(
           draftWallpaperPicture: state.draftWallpaperPicture,
           draftWallpaperInSessions: state.draftWallpaperInSessions,
           draftWallpaperSessionMotion: state.draftWallpaperSessionMotion,
+          draftWallpaperSessionOpacity: state.draftWallpaperSessionOpacity,
           draftWallpaperImageVersion: state.draftWallpaperImageVersion,
           shortcutOverrides: state.shortcutOverrides,
           fileEditorKeymap: state.fileEditorKeymap,

@@ -6,13 +6,27 @@
  * without it, the pattern is drawn in the theme's ink.
  *
  * Persisted server-side as the `draftWallpaper*` UI settings so every client
- * of a server shows the same screen.
+ * of a server shows the same screen; `draftWallpaperSessionOpacity` sets how
+ * opaque the wallpaper is at the top of open sessions.
  */
 const WALLPAPERS = ['none', 'dither', 'ascii', 'halftone', 'strands', 'grain'] as const;
 
 export type Wallpaper = (typeof WALLPAPERS)[number];
 
 export const DEFAULT_WALLPAPER: Wallpaper = 'none';
+
+/** How opaque the wallpaper is at the top of open sessions, as a percent. */
+export const DEFAULT_WALLPAPER_SESSION_OPACITY = 25;
+
+/** Keeps the open-session wallpaper opacity a whole percent in 0–100. */
+export const clampWallpaperSessionOpacity = (value: number): number => {
+  if (!Number.isFinite(value)) return DEFAULT_WALLPAPER_SESSION_OPACITY;
+  return Math.min(100, Math.max(0, Math.round(value)));
+};
+
+/** The canvas opacity for an open-session wallpaper opacity percent. */
+export const wallpaperSessionOpacity = (opacity: number): number =>
+  clampWallpaperSessionOpacity(opacity) / 100;
 
 export const isWallpaper = (value: unknown): value is Wallpaper =>
   typeof value === 'string' && (WALLPAPERS as readonly string[]).includes(value);

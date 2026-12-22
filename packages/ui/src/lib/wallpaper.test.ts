@@ -14,9 +14,12 @@ import {
   pictureDensity,
   wallpaperFade,
   wallpaperCanMove,
+  clampWallpaperSessionOpacity,
+  DEFAULT_WALLPAPER_SESSION_OPACITY,
   shouldMoveWallpaper,
   sampleWallpaper,
   wallpaperDensity,
+  wallpaperSessionOpacity,
 } from './wallpaper';
 
 describe('wallpaper', () => {
@@ -32,6 +35,17 @@ describe('wallpaper', () => {
     expect(isWallpaperImageVersion('0123456789ABCDEF')).toBe(false);
     expect(isWallpaperImageVersion('../etc/passwd')).toBe(false);
     expect(isWallpaperImageVersion(null)).toBe(false);
+  });
+
+  test('maps wallpaper session opacity onto canvas opacity', () => {
+    expect(DEFAULT_WALLPAPER_SESSION_OPACITY).toBe(25);
+    expect(wallpaperSessionOpacity(25)).toBe(0.25);
+    expect(wallpaperSessionOpacity(0)).toBe(0);
+    expect(wallpaperSessionOpacity(100)).toBe(1);
+    expect(wallpaperSessionOpacity(-20)).toBe(0);
+    expect(wallpaperSessionOpacity(140)).toBe(1);
+    expect(clampWallpaperSessionOpacity(33.6)).toBe(34);
+    expect(clampWallpaperSessionOpacity(Number.NaN)).toBe(DEFAULT_WALLPAPER_SESSION_OPACITY);
   });
 
   test('only patterns move; grain holds still', () => {

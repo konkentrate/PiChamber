@@ -144,6 +144,8 @@ export type DesktopSettings = {
   draftWallpaperInSessions?: boolean;
   /** Whether the wallpaper also drifts in open sessions. */
   draftWallpaperSessionMotion?: boolean;
+  /** How opaque the wallpaper is at the top of open sessions, in percent. */
+  draftWallpaperSessionOpacity?: number;
   /** Version of the server's wallpaper picture; null when there is none. */
   draftWallpaperImageVersion?: string | null;
   draftStartersScheduleTaskAdded?: boolean;

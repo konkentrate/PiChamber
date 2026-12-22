@@ -84,6 +84,13 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['wallpaper', 'background', 'session', 'chat', 'picture', 'everywhere'],
   },
   {
+    id: 'appearance.wallpaper-session-opacity',
+    page: 'appearance',
+    title: "Wallpaper opacity in open sessions",
+    description: "How visible the wallpaper is at the top of open sessions.",
+    keywords: ['wallpaper', 'background', 'opacity', 'transparent', 'visibility', 'visible', 'solid', 'faint', 'fade', 'session', 'chat'],
+  },
+  {
     id: 'appearance.wallpaper-session-motion',
     page: 'appearance',
     title: "Moving wallpaper in open sessions",

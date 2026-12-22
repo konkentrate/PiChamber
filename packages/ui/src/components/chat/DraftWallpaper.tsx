@@ -4,7 +4,7 @@ import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useWallpaperPicture } from '@/hooks/useWallpaperPicture';
 import { parseColor } from '@/lib/theme/contrast';
 import { cn } from '@/lib/utils';
-import { shouldMoveWallpaper, type Wallpaper, type WallpaperFade } from '@/lib/wallpaper';
+import { shouldMoveWallpaper, wallpaperSessionOpacity, type Wallpaper, type WallpaperFade } from '@/lib/wallpaper';
 import { useUIStore } from '@/stores/useUIStore';
 
 import {
@@ -82,6 +82,7 @@ export const DraftWallpaper: React.FC<{ fade: WallpaperFade }> = ({ fade }) => {
 export const SessionWallpaper: React.FC = () => {
   const enabled = useUIStore((state) => state.draftWallpaperInSessions);
   const sessionMotion = useUIStore((state) => state.draftWallpaperSessionMotion);
+  const sessionOpacity = useUIStore((state) => state.draftWallpaperSessionOpacity);
   const reducedMotion = usePrefersReducedMotion();
   const { wallpaper, picture, empty } = useWallpaperChoice();
   if (!enabled || empty) return null;
@@ -90,8 +91,9 @@ export const SessionWallpaper: React.FC = () => {
       wallpaper={wallpaper}
       picture={picture}
       moving={shouldMoveWallpaper(wallpaper, sessionMotion, reducedMotion)}
-      // A quarter strength: it is a tint behind text, not a picture to look at.
-      className="absolute inset-0 -z-10 opacity-25"
+      // Faint by default: it is a tint behind text, not a picture to look at.
+      className="absolute inset-0 -z-10"
+      opacity={wallpaperSessionOpacity(sessionOpacity)}
       fade="session"
     />
   );
@@ -102,6 +104,7 @@ type WallpaperCanvasProps = {
   picture?: ImageBitmap | null;
   moving: boolean;
   className?: string;
+  opacity?: number;
   fade?: WallpaperFade;
 };
 
@@ -320,6 +323,7 @@ const WallpaperCanvas: React.FC<WallpaperCanvasProps> = ({
   picture = null,
   moving,
   className,
+  opacity,
   fade = 'none',
 }) => {
   const boxRef = React.useRef<HTMLDivElement | null>(null);
@@ -366,6 +370,7 @@ const WallpaperCanvas: React.FC<WallpaperCanvasProps> = ({
       data-draft-wallpaper-picture={picture ? 'true' : 'false'}
       data-draft-wallpaper-moving={moving ? 'true' : 'false'}
       className={cn('pointer-events-none relative h-full w-full select-none overflow-hidden', className)}
+      style={opacity === undefined ? undefined : { opacity }}
     />
   );
 };

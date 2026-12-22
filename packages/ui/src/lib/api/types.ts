@@ -648,6 +648,7 @@ export interface SettingsPayload {
   draftWallpaperPicture?: boolean;
   draftWallpaperInSessions?: boolean;
   draftWallpaperSessionMotion?: boolean;
+  draftWallpaperSessionOpacity?: number;
   draftWallpaperImageVersion?: string | null;
 
   [key: string]: unknown;

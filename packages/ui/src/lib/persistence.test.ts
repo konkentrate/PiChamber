@@ -1054,4 +1054,24 @@ describe('updateDesktopSettings', () => {
     applyDesktopUiPreferences(materializeAuthoritativeUiSettings({}));
     expect(useUIStore.getState().draftWallpaperSessionMotion).toBe(false);
   });
+
+  test('keeps the open-session wallpaper opacity number and defaults to 25', () => {
+    expect(sanitizeWebSettings({ draftWallpaperSessionOpacity: 60 })?.draftWallpaperSessionOpacity).toBe(60);
+    expect(sanitizeWebSettings({ draftWallpaperSessionOpacity: 0 })?.draftWallpaperSessionOpacity).toBe(0);
+    expect(sanitizeWebSettings({ draftWallpaperSessionOpacity: '60' })?.draftWallpaperSessionOpacity).toBeUndefined();
+    expect(sanitizeWebSettings({ draftWallpaperSessionOpacity: 1 })?.draftWallpaperSessionOpacity).toBe(1);
+    expect(sanitizeWebSettings({})?.draftWallpaperSessionOpacity).toBeUndefined();
+
+    expect(materializeAuthoritativeUiSettings({}).draftWallpaperSessionOpacity).toBe(25);
+    expect(materializeAuthoritativeUiSettings({ draftWallpaperSessionOpacity: 60 }).draftWallpaperSessionOpacity).toBe(60);
+  });
+
+  test('applies the authoritative open-session wallpaper opacity and resets omitted values to 25', () => {
+    useUIStore.getState().setDraftWallpaperSessionOpacity(40);
+    applyDesktopUiPreferences(materializeAuthoritativeUiSettings({ draftWallpaperSessionOpacity: 60 }));
+    expect(useUIStore.getState().draftWallpaperSessionOpacity).toBe(60);
+
+    applyDesktopUiPreferences(materializeAuthoritativeUiSettings({}));
+    expect(useUIStore.getState().draftWallpaperSessionOpacity).toBe(25);
+  });
 });

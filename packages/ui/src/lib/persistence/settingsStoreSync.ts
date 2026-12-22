@@ -252,6 +252,13 @@ export const applyDesktopUiPreferences = (settings: DesktopSettings): void => {
     store.setDraftWallpaperSessionMotion(settings.draftWallpaperSessionMotion);
   }
   if (
+    typeof settings.draftWallpaperSessionOpacity === 'number' &&
+    Number.isFinite(settings.draftWallpaperSessionOpacity) &&
+    settings.draftWallpaperSessionOpacity !== store.draftWallpaperSessionOpacity
+  ) {
+    store.setDraftWallpaperSessionOpacity(settings.draftWallpaperSessionOpacity);
+  }
+  if (
     (settings.draftWallpaperImageVersion === null || isWallpaperImageVersion(settings.draftWallpaperImageVersion))
     && settings.draftWallpaperImageVersion !== store.draftWallpaperImageVersion
   ) {

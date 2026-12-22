@@ -6,20 +6,31 @@ import {
   pictureThumbnail,
 } from '@/components/chat/lib/wallpaperSwatch';
 import {
+  SETTINGS_ICON_BUTTON_CLASS,
+  SETTINGS_NUMBER_STEPPER_ROW_CLASS,
+  SETTINGS_NUMBER_UNIT_CLASS,
   SettingsCheckboxRow,
   SettingsControlGroup,
+  SettingsFieldRow,
   SettingsInset,
   SettingsPreviewOption,
   SettingsRadioGroup,
 } from '@/components/sections/shared/SettingsSection';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
+import { NumberInput } from '@/components/ui/number-input';
+import { Icon } from '@/components/icon/Icon';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useWallpaperPicture } from '@/hooks/useWallpaperPicture';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { isSoftwareRendering } from '@/lib/softwareRendering';
 import { parseColor } from '@/lib/theme/contrast';
-import { wallpaperCanMove, type Wallpaper } from '@/lib/wallpaper';
+import {
+  clampWallpaperSessionOpacity,
+  DEFAULT_WALLPAPER_SESSION_OPACITY,
+  wallpaperCanMove,
+  type Wallpaper,
+} from '@/lib/wallpaper';
 import { removeWallpaperPicture, uploadWallpaperPicture } from '@/lib/wallpaperPicture';
 import { useUIStore } from '@/stores/useUIStore';
 import { SettingsInfoHint } from '@/components/sections/shared/SettingsInfoHint';
@@ -106,6 +117,8 @@ export const WallpaperSettings: React.FC = () => {
   const setInSessions = useUIStore((state) => state.setDraftWallpaperInSessions);
   const sessionMotion = useUIStore((state) => state.draftWallpaperSessionMotion);
   const setSessionMotion = useUIStore((state) => state.setDraftWallpaperSessionMotion);
+  const sessionOpacity = useUIStore((state) => state.draftWallpaperSessionOpacity);
+  const setSessionOpacity = useUIStore((state) => state.setDraftWallpaperSessionOpacity);
   const setShowPicture = useUIStore((state) => state.setDraftWallpaperPicture);
   const pictureVersion = useUIStore((state) => state.draftWallpaperImageVersion);
   const setPictureVersion = useUIStore((state) => state.setDraftWallpaperImageVersion);
@@ -119,6 +132,12 @@ export const WallpaperSettings: React.FC = () => {
     setWallpaper(value);
     void updateDesktopSettings({ draftWallpaper: value });
   }, [setWallpaper]);
+
+  const chooseSessionOpacity = React.useCallback((value: number) => {
+    const normalized = clampWallpaperSessionOpacity(value);
+    setSessionOpacity(normalized);
+    void updateDesktopSettings({ draftWallpaperSessionOpacity: normalized });
+  }, [setSessionOpacity]);
 
   const handlePictureFile = React.useCallback(async (file: File) => {
     setBusy('upload');
@@ -246,6 +265,45 @@ export const WallpaperSettings: React.FC = () => {
             info={'Also show the wallpaper at the top of open sessions: fainter, faded out above the messages, and still unless moving wallpaper in open sessions is on.'}
             ariaLabel={'Show wallpaper in open sessions'}
           />
+        </SettingsInset>
+
+        {/* Always shown so search can find it; it has nothing to do when sessions hide the wallpaper. */}
+        <SettingsInset settingsItem="appearance.wallpaper-session-opacity" className="pt-0">
+          <SettingsFieldRow
+            label={'Wallpaper opacity in open sessions'}
+            info={'How visible the wallpaper is at the top of open sessions. 25% by default; 0% hides it and 100% is solid.'}
+            alignEnd={false}
+          >
+            <div className={SETTINGS_NUMBER_STEPPER_ROW_CLASS}>
+              <NumberInput
+                value={sessionOpacity}
+                onValueChange={chooseSessionOpacity}
+                min={0}
+                max={100}
+                step={5}
+                disabled={!inSessions || (wallpaper === 'none' && !(showPicture && pictureVersion))}
+                aria-label={'Open-session wallpaper opacity'}
+                className="w-20 tabular-nums"
+              />
+              <span className={SETTINGS_NUMBER_UNIT_CLASS}>%</span>
+              <Button
+                size="sm"
+                type="button"
+                variant="ghost"
+                onClick={() => chooseSessionOpacity(DEFAULT_WALLPAPER_SESSION_OPACITY)}
+                disabled={
+                  !inSessions ||
+                  (wallpaper === 'none' && !(showPicture && pictureVersion)) ||
+                  sessionOpacity === DEFAULT_WALLPAPER_SESSION_OPACITY
+                }
+                className={SETTINGS_ICON_BUTTON_CLASS}
+                aria-label={'Reset open-session wallpaper opacity'}
+                title={'Reset'}
+              >
+                <Icon name="restart" className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </SettingsFieldRow>
         </SettingsInset>
 
         {/* Always shown so search can find it; it has nothing to move for None or Grain, or when sessions hide it. */}
