@@ -4,11 +4,12 @@ import type { ExtensionPanel } from '@/lib/pi/extension-blocks';
 
 /**
  * Panels on the context rail that are not built-in surfaces: live panels a
- * session's extensions declare with `pichamber.panel` (`ext:<id>`) and the
- * panels native plugins ship (`plugin:<pluginId>/<id>`, Sub-agents' Agents).
- * All open in one tab mode, `extension-panel`, with the rail id as the tab's
- * `targetPath`. Pure: the rail and the digit shortcut both build their list
- * here, so a digit opens what the rail shows.
+ * session's extensions declare with `pichamber.panel` (`ext:<id>`), native
+ * plugins' panels (`plugin:<pluginId>/<id>`, Sub-agents' Agents), and global
+ * app extension panels (`app:<extensionId>/<panelId>`). All open in one tab
+ * mode, `extension-panel`, with the rail id as the tab's `targetPath`. Pure:
+ * the rail and the digit shortcut both build their list here, so a digit
+ * opens what the rail shows.
  */
 
 export const EXTENSION_PANEL_MODE = 'extension-panel' as const;
@@ -16,14 +17,16 @@ export const EXTENSION_PANEL_MODE = 'extension-panel' as const;
 /** Extension items the rail shows; the rest are listed in the Extensions panel. */
 export const MAX_EXTENSION_RAIL_ITEMS = 4;
 
-export type RailPanelId = `ext:${string}` | `plugin:${string}`;
+export type RailPanelId = `ext:${string}` | `plugin:${string}` | `app:${string}/${string}`;
 
 type RailPanelRef =
   | { kind: 'extension'; panelId: string }
-  | { kind: 'native'; pluginId: string; panelId: string };
+  | { kind: 'native'; pluginId: string; panelId: string }
+  | { kind: 'app'; extensionId: string; panelId: string };
 
 export const extensionRailId = (panelId: string): RailPanelId => `ext:${panelId}`;
 export const nativeRailId = (pluginId: string, panelId: string): RailPanelId => `plugin:${pluginId}/${panelId}`;
+export const appRailId = (extensionId: string, panelId: string): RailPanelId => `app:${extensionId}/${panelId}`;
 
 /** Which panel a rail id (a tab's `targetPath`) names, or null. */
 export const parseRailPanelId = (railId: string | null | undefined): RailPanelRef | null => {
@@ -37,6 +40,14 @@ export const parseRailPanelId = (railId: string | null | undefined): RailPanelRe
     const slash = rest.indexOf('/');
     if (slash <= 0 || slash === rest.length - 1) return null;
     return { kind: 'native', pluginId: rest.slice(0, slash), panelId: rest.slice(slash + 1) };
+  }
+  if (railId.startsWith('app:')) {
+    const rest = railId.slice(4);
+    const slash = rest.indexOf('/');
+    if (slash <= 0 || slash === rest.length - 1) return null;
+    const panelId = rest.slice(slash + 1);
+    if (panelId.includes('/')) return null;
+    return { kind: 'app', extensionId: rest.slice(0, slash), panelId };
   }
   return null;
 };
@@ -78,8 +89,20 @@ export interface NativeRailPanel {
   available: boolean;
 }
 
+export interface AppRailPanelSource {
+  extensionId: string;
+  id: string;
+  title: string;
+  icon?: string;
+  badge?: string;
+  count?: number;
+  attention?: 'warning' | 'error';
+}
+
 interface BuildRailPanelsOptions {
   native: readonly NativeRailPanel[];
+  /** Global right-rail panels contributed by live app extensions. */
+  app?: readonly AppRailPanelSource[];
   /** The session's live panels, in the order the daemon reported them. */
   live: readonly ExtensionPanel[];
   railOrder: readonly string[];
@@ -94,9 +117,11 @@ interface BuildRailPanelsOptions {
 }
 
 export interface RailPanels {
-  /** On the rail: native panels and at most MAX_EXTENSION_RAIL_ITEMS extension panels, in rail order. */
+  /** Session panel group: native plugin panels and at most MAX_EXTENSION_RAIL_ITEMS Pi extension panels, in rail order. */
   rail: RailPanelEntry[];
-  /** Hidden (native or extension) or over the limit: listed in the Extensions panel only. */
+  /** Global app extension panel group, between the built-ins and the session panel group. */
+  app: RailPanelEntry[];
+  /** Hidden or over the limit: listed in the Extensions panel only. */
   overflow: RailPanelEntry[];
   /**
    * Hidden panels this session does not run, listed in the Extensions panel
@@ -123,7 +148,7 @@ const orderByRail = <T extends { railId: string }>(entries: T[], railOrder: read
     .map(({ entry }) => entry);
 };
 
-export const buildRailPanels = ({ native, live, railOrder, hidden, showing }: BuildRailPanelsOptions): RailPanels => {
+export const buildRailPanels = ({ native, live, app = [], railOrder, hidden, showing }: BuildRailPanelsOptions): RailPanels => {
   const hiddenSet = new Set(hidden);
   const listed = new Set<string>();
   const nativeShown: RailPanelEntry[] = [];
@@ -169,7 +194,20 @@ export const buildRailPanels = ({ native, live, railOrder, hidden, showing }: Bu
       absent: true,
     });
   }
+
+  const appEntries: RailPanelEntry[] = app.map((panel) => ({
+    railId: appRailId(panel.extensionId, panel.id),
+    label: panel.title,
+    icon: resolvePanelIcon(panel.icon),
+    description: panel.badge ?? 'App extension panel',
+    ...(panel.badge ? { badge: panel.badge } : {}),
+    ...(panel.count !== undefined ? { count: panel.count } : {}),
+    ...(panel.attention ? { attention: panel.attention } : {}),
+    native: false,
+  }));
+
   for (const entry of extensionEntries) listed.add(entry.railId);
+  for (const entry of appEntries) listed.add(entry.railId);
 
   const ordered = orderByRail(extensionEntries, railOrder);
   const shown: RailPanelEntry[] = [];
@@ -185,18 +223,33 @@ export const buildRailPanels = ({ native, live, railOrder, hidden, showing }: Bu
     }
   }
 
+  const orderedApp = orderByRail(appEntries, railOrder);
+  const appShown: RailPanelEntry[] = [];
+  for (const entry of orderedApp) {
+    const pinned = showing?.railId === entry.railId;
+    if (!pinned && (hiddenSet.has(entry.railId) || appShown.length >= MAX_EXTENSION_RAIL_ITEMS)) {
+      overflow.push(entry);
+    } else {
+      appShown.push(entry);
+    }
+  }
+
   const nativeById = new Map(native.map((panel) => [panel.railId as string, panel]));
+  const appById = new Map(appEntries.map((entry) => [entry.railId as string, entry]));
   const hiddenElsewhere: RailPanelEntry[] = [];
   for (const railId of hiddenSet) {
     const ref = parseRailPanelId(railId);
     if (!ref || listed.has(railId)) continue;
     const nativePanel = nativeById.get(railId);
-    // A native panel no installed plugin ships has nothing to bring back.
+    // A native panel no installed plugin ships, or an app panel no enabled
+    // app extension currently contributes, has nothing to bring back.
     if (ref.kind === 'native' && !nativePanel) continue;
+    if (ref.kind === 'app' && !appById.has(railId)) continue;
+    const appPanel = appById.get(railId);
     hiddenElsewhere.push({
       railId: railId as RailPanelId,
-      label: nativePanel?.label ?? ref.panelId,
-      icon: nativePanel?.icon ?? 'puzzle',
+      label: nativePanel?.label ?? appPanel?.label ?? ref.panelId,
+      icon: nativePanel?.icon ?? appPanel?.icon ?? 'puzzle',
       description: 'Not running in this session',
       native: ref.kind === 'native',
       absent: true,
@@ -204,7 +257,12 @@ export const buildRailPanels = ({ native, live, railOrder, hidden, showing }: Bu
   }
 
   // Native and extension panels share one order, so either can be dragged above the other.
-  return { rail: orderByRail([...nativeShown, ...shown], railOrder), overflow, hiddenElsewhere };
+  return {
+    rail: orderByRail([...nativeShown, ...shown], railOrder),
+    app: appShown,
+    overflow,
+    hiddenElsewhere,
+  };
 };
 
 /**

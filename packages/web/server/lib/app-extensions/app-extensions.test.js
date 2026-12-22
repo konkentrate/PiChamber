@@ -45,7 +45,7 @@ describe('app extensions core', () => {
     dirs.push(dataDir);
     await writeExtension(dataDir, 'demo');
     const service = createAppExtensionService({ dataDir, logger: { warn: vi.fn() } });
-    expect(await service.list()).toEqual([{ id: 'demo', name: 'Demo', version: '1.0.0', enabled: false, panels: 0 }]);
+    expect(await service.list()).toEqual([expect.objectContaining({ id: 'demo', name: 'Demo', version: '1.0.0', enabled: false, installed: true, surfaces: { count: 0 }, panels: 0 })]);
     const enabled = await service.setEnabled('demo', true);
     expect(enabled).toMatchObject({ id: 'demo', enabled: true, panels: 1 });
     expect(await service.panelsSnapshot()).toEqual({ surfaces: [{

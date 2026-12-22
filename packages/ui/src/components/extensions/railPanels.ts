@@ -1,9 +1,11 @@
 import React from 'react';
 
 import type { PiReducerSessionState } from '@/lib/pi/reducers/reducerTypes';
-import { EXTENSION_PANEL_MODE, buildRailPanels, type RailPanels } from '@/lib/surfaces/panels';
+import { EXTENSION_PANEL_MODE, buildRailPanels, type AppRailPanelSource, type RailPanels } from '@/lib/surfaces/panels';
 import { getNativeRailPanels } from '@/plugins/registry';
 import type { ContextPanelDirectoryState } from '@/stores/ui/contextPanel';
+import { useAppExtensionsStore } from '@/plugins/app/store';
+import type { AppExtensionSurface } from '@/plugins/app/types';
 import { usePiSessionSnapshot } from '@/sync/pi-session-context';
 import type { PiSessionTopic } from '@/sync/pi-session-store-types';
 import { useSessionExtensionPanels } from './panelState';
@@ -22,6 +24,17 @@ export const showingRailPanel = (
   return tab?.mode === EXTENSION_PANEL_MODE && tab.targetPath ? { railId: tab.targetPath, label: tab.label ?? null } : null;
 };
 
+const appSurfaceSources = (
+  surfaces: readonly AppExtensionSurface[],
+): AppRailPanelSource[] => (
+  surfaces.map((surface) => ({
+    extensionId: surface.extensionId,
+    id: surface.id,
+    title: surface.title,
+    ...(surface.icon ? { icon: surface.icon } : {}),
+  }))
+);
+
 /** The rail's panels for a session, outside React (the digit shortcut). */
 export const selectRailPanels = (
   session: PiReducerSessionState | undefined,
@@ -31,6 +44,7 @@ export const selectRailPanels = (
 ): RailPanels => buildRailPanels({
   native: getNativeRailPanels(session),
   live: [...(session?.extensionPanels?.values() ?? [])],
+  app: appSurfaceSources(useAppExtensionsStore.getState().surfaces),
   railOrder,
   hidden,
   showing,
@@ -54,6 +68,7 @@ export const useRailPanels = (
     topic,
   );
   const live = useSessionExtensionPanels(sessionId);
+  const appSurfaces = useAppExtensionsStore((state) => state.surfaces);
   // Primitives, so a caller's fresh object does not rebuild the list.
   const showingId = showing?.railId ?? null;
   const showingLabel = showing?.label ?? null;
@@ -62,9 +77,10 @@ export const useRailPanels = (
     return buildRailPanels({
       native: getNativeRailPanels(undefined).map((panel) => ({ ...panel, available: available.has(panel.railId) })),
       live: [...live.values()],
+      app: appSurfaceSources(appSurfaces),
       railOrder,
       hidden,
       showing: showingId ? { railId: showingId, label: showingLabel } : null,
     });
-  }, [hidden, live, nativeKey, railOrder, showingId, showingLabel]);
+  }, [appSurfaces, hidden, live, nativeKey, railOrder, showingId, showingLabel]);
 };

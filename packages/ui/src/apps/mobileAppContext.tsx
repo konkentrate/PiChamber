@@ -8,6 +8,8 @@ export type MobileAppActions = {
   openFiles: () => void;
   /** Open the Settings surface as a modal, optionally at a specific page. */
   openSettings: (section?: string) => void;
+  /** Open a global app extension right-rail panel as a mobile sheet. */
+  openAppPanel?: (extensionId: string, id: string) => void;
   /** Capacitor-only: open the saved-instances manager. */
   openInstances?: () => void;
   /** Capacitor-only: label of the connected instance. */

@@ -116,8 +116,8 @@ export const CONTEXT_SURFACES: readonly ContextSurfaceDescriptor[] = [
 ];
 
 /**
- * One rail item: a built-in surface, or a panel (an extension's, or a native
- * plugin's such as Agents) after the built-ins. Panels all open the
+ * One rail item: a built-in surface, or a panel (an extension's, a global app
+ * extension's, or a native plugin's such as Agents). Panels open the
  * `extension-panel` mode with their rail id as the tab's `targetPath`.
  */
 export type ContextRailItem =
@@ -267,12 +267,17 @@ export const getVisibleContextRailSurfaces = (options: VisibleRailSurfacesOption
 };
 
 /**
- * The rail's items in order: the visible built-ins, then the panels
- * (`buildRailPanels(...).rail`). Digits count through both.
+ * The rail's items in order: the visible built-ins, then app extension panels
+ * (`buildRailPanels(...).app`), then session panels (`buildRailPanels(...).rail`).
+ * Digits count through all three.
  */
 export const getContextRailItems = (
-  options: VisibleRailSurfacesOptions & { panels: readonly RailPanelEntry[] },
+  options: VisibleRailSurfacesOptions & {
+    panels: readonly RailPanelEntry[];
+    appPanels?: readonly RailPanelEntry[];
+  },
 ): ContextRailItem[] => [
   ...getVisibleContextRailSurfaces(options).map((surface): ContextRailItem => ({ kind: 'surface', id: surface.id, surface })),
+  ...(options.appPanels ?? []).map((panel): ContextRailItem => ({ kind: 'panel', id: panel.railId, panel })),
   ...options.panels.map((panel): ContextRailItem => ({ kind: 'panel', id: panel.railId, panel })),
 ];

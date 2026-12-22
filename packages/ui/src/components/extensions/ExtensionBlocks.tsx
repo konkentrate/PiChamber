@@ -6,7 +6,7 @@ import { WorkingMark } from '@/components/ui/WorkingMark';
 import type { ExtensionBlock, ExtensionItem } from '@/lib/pi/extension-blocks';
 import type { ExtensionUiComponentBody, ExtensionUiStep } from '@/lib/pi/extension-ui';
 import { cn } from '@/lib/utils';
-import { ExtensionActionRow } from './ExtensionActionButton';
+import { ExtensionActionRow, type ExtensionCommandRunner } from './ExtensionActionButton';
 import { ExtensionItems } from './ExtensionItems';
 import { toneClasses, toneTextClasses } from './tones';
 
@@ -164,6 +164,8 @@ interface ExtensionBlocksProps {
     canOpenItem?: (item: ExtensionItem) => boolean;
     /** Draws every `items` block as rows, whatever its layout asks (a card in the chat has no room for cards). */
     itemLayout?: 'list';
+    /** Runs a command action for a global app extension panel. */
+    runCommand?: ExtensionCommandRunner;
     className?: string;
 }
 
@@ -214,8 +216,8 @@ const ExtensionSection: React.FC<{
  * rest still shows.
  */
 export const ExtensionBlocks: React.FC<ExtensionBlocksProps> = (props) => {
-    const { blocks, sessionId, messageId, onOpenItem, canOpenItem = hasDetail, itemLayout, className } = props;
-    const childProps = { sessionId, messageId, onOpenItem, canOpenItem, itemLayout };
+    const { blocks, sessionId, messageId, onOpenItem, canOpenItem = hasDetail, itemLayout, runCommand, className } = props;
+    const childProps = { sessionId, messageId, onOpenItem, canOpenItem, itemLayout, runCommand };
     return (
         <div className={cn('flex min-w-0 flex-col gap-3', className)}>
             {blocks.map((block, index) => {
@@ -234,7 +236,7 @@ export const ExtensionBlocks: React.FC<ExtensionBlocksProps> = (props) => {
                             />
                         );
                     case 'actions':
-                        return <ExtensionActionRow key={key} actions={block.actions} sessionId={sessionId} />;
+                        return <ExtensionActionRow key={key} actions={block.actions} sessionId={sessionId} runCommand={runCommand} />;
                     case 'unknown':
                         return (
                             <p key={key} className="typography-micro text-muted-foreground">

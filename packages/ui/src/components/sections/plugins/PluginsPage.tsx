@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ExtensionsSection } from '@/components/sections/plugins/ExtensionsSection';
+import { AppExtensionsSection } from '@/components/sections/plugins/AppExtensionsSection';
 import { reportExtensionWrite } from '@/components/sections/plugins/extensionWriteReport';
 import { InstallPackageDialog } from '@/components/sections/plugins/InstallPackageDialog';
 import { MarketplacePackagePage } from '@/components/sections/plugins/MarketplacePackagePage';
@@ -487,6 +488,7 @@ export const PluginsPage: React.FC = () => {
       )}
     >
       {body}
+      <AppExtensionsSection />
       <ExtensionsSection
         directory={directory}
         pluginNames={Object.fromEntries(plugins.map((plugin) => [plugin.id, plugin.name]))}

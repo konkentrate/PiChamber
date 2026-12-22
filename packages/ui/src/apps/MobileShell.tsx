@@ -17,6 +17,9 @@ import { MobileInstancesSurface } from './MobileInstancesSurface';
 import { MobileSessionsSheet } from './MobileSessionsSheet';
 import { MobileFullscreenSurface } from './MobileFullscreenSurface';
 import { MobileWorkspaceDrawer } from './MobileWorkspaceDrawer';
+import { AppExtensionRuntime } from '@/plugins/app/AppExtensionRuntime';
+import { AppExtensionPanelSheet } from '@/components/extensions/app/AppExtensionPanelSheet';
+import { useAppExtensionUiStore } from '@/plugins/app/uiStore';
 import {
   isMobileGitHubTab,
   resolveMobileWorkspaceTab,
@@ -111,6 +114,8 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
   }, [clearDragTimeouts]);
   const setSettingsPage = useUIStore((state) => state.setSettingsPage);
   const isArchivePageOpen = useUIStore((state) => state.isArchivePageOpen);
+  const activeAppPanel = useAppExtensionUiStore((state) => state.activePanel);
+  const closeAppPanel = useAppExtensionUiStore((state) => state.closePanel);
   const setArchivePageOpen = useUIStore((state) => state.setArchivePageOpen);
   const updateAvailable = useUpdateStore((state) => state.available);
   const updateRuntimeType = useUpdateStore((state) => state.runtimeType);
@@ -284,6 +289,9 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
       openSettings: (section?: string) => {
         if (section) setSettingsPage(section as Parameters<typeof setSettingsPage>[0]);
         openSettingsSurface(section ? 'page-content' : 'nav');
+      },
+      openAppPanel: (extensionId: string, id: string) => {
+        useAppExtensionUiStore.getState().openPanel({ extensionId, id });
       },
       openInstances: showCapacitorOnlyFeatures ? () => openSurface('instances') : undefined,
       instanceLabel: showCapacitorOnlyFeatures ? getAutoConnectTargetLabel() : null,
@@ -472,6 +480,10 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
   // (opened from the drawer footer / workspace tabs), so they close before the
   // drawers underneath.
   const handleNativeBack = React.useCallback(() => {
+    if (activeAppPanel) {
+      closeAppPanel();
+      return true;
+    }
     if (isArchivePageOpen) {
       setArchivePageOpen(false);
       return true;
@@ -489,7 +501,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
       return true;
     }
     return false;
-  }, [activeSurface, closeSurface, closeWorkspace, isArchivePageOpen, sessionsSheetOpen, setArchivePageOpen, setSessionsSheetOpenSafely, workspaceOpen]);
+  }, [activeAppPanel, activeSurface, closeAppPanel, closeSurface, closeWorkspace, isArchivePageOpen, sessionsSheetOpen, setArchivePageOpen, setSessionsSheetOpenSafely, workspaceOpen]);
 
   useNativeAndroidBackButton(handleNativeBack);
 
@@ -499,6 +511,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
 
   return (
     <DedicatedMobileAppProvider actions={mobileActions}>
+      <AppExtensionRuntime />
       <div
         className="oc-mobile-app-shell main-content-safe-area relative flex h-[100dvh] flex-row bg-background text-foreground"
         data-page-scroll-lock="true"
@@ -732,6 +745,8 @@ export const MobileShell: React.FC<MobileShellProps> = ({ onActiveConnectionDele
             </ErrorBoundary>
           </MobileFullscreenSurface>
         ) : null}
+
+        <AppExtensionPanelSheet />
 
         <ErrorBoundary>
           <ArchiveView />

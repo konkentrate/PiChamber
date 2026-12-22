@@ -48,14 +48,17 @@ describe('getVisibleContextRailSurfaces', () => {
     expect(CONTEXT_SURFACES.map((surface) => surface.id as string)).not.toContain('agents');
   });
 
-  test('lists panels after the visible built-ins, so digits count through both', () => {
+  test('lists app panels then session panels after the visible built-ins', () => {
     const items = getContextRailItems({
       ...baseOptions,
+      appPanels: [{ railId: 'app:demo/side', label: 'Side', icon: 'puzzle', description: 'App extension panel', native: false }],
       panels: [{ railId: 'ext:crew', label: 'Crew', icon: 'puzzle', description: 'Extension panel', native: false }],
     });
     const builtIns = getVisibleContextRailSurfaces(baseOptions);
-    expect(items).toHaveLength(builtIns.length + 1);
+    expect(items).toHaveLength(builtIns.length + 2);
+    expect(items.at(-2)).toMatchObject({ kind: 'panel', id: 'app:demo/side' });
     expect(items.at(-1)).toMatchObject({ kind: 'panel', id: 'ext:crew' });
+    expect(railItemMode(items.at(-2)!)).toBe('extension-panel');
     expect(railItemMode(items.at(-1)!)).toBe('extension-panel');
   });
 

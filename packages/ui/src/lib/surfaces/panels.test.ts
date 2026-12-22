@@ -21,12 +21,15 @@ const agents = (available: boolean): NativeRailPanel => ({
 const base = { native: [] as NativeRailPanel[], live: [] as ExtensionPanel[], railOrder: [] as string[], hidden: [] as string[], showing: null };
 
 describe('parseRailPanelId', () => {
-  test('names extension and native panels', () => {
+  test('names extension, native, and app panels', () => {
     expect(parseRailPanelId('ext:crew')).toEqual({ kind: 'extension', panelId: 'crew' });
     expect(parseRailPanelId('plugin:subagents/agents')).toEqual({ kind: 'native', pluginId: 'subagents', panelId: 'agents' });
+    expect(parseRailPanelId('app:demo/side')).toEqual({ kind: 'app', extensionId: 'demo', panelId: 'side' });
     expect(parseRailPanelId('git')).toBeNull();
     expect(parseRailPanelId('ext:')).toBeNull();
     expect(parseRailPanelId('plugin:subagents/')).toBeNull();
+    expect(parseRailPanelId('app:demo')).toBeNull();
+    expect(parseRailPanelId('app:demo/a/b')).toBeNull();
   });
 });
 
@@ -106,6 +109,29 @@ describe('buildRailPanels', () => {
     const [panel] = buildRailPanels({ ...base, live: [live('a', { count: 3, attention: 'error', icon: 'not-an-icon', badge: '3 left' })] }).rail;
     expect(panel).toMatchObject({ count: 3, attention: 'error', icon: 'puzzle', description: '3 left', native: false });
     expect(resolvePanelIcon('robot-2')).toBe('robot-2');
+  });
+
+  test('global app extension panels have their own rail group and list as overflow when hidden', () => {
+    const app = [{ extensionId: 'demo', id: 'side', title: 'Side', icon: 'puzzle' }];
+    const shown = buildRailPanels({ ...base, app });
+    expect(shown.app.map((panel) => panel.railId)).toEqual(['app:demo/side']);
+    expect(shown.rail).toEqual([]);
+    expect(shown.app[0]).toMatchObject({ label: 'Side', description: 'App extension panel', native: false });
+    const hidden = buildRailPanels({ ...base, app, hidden: ['app:demo/side'] });
+    expect(hidden.app).toEqual([]);
+    expect(hidden.overflow.map((panel) => panel.railId)).toEqual(['app:demo/side']);
+    // A hidden app panel whose extension is gone has nothing to bring back.
+    const gone = buildRailPanels({ ...base, app: [], hidden: ['app:demo/gone'] });
+    expect(gone.hiddenElsewhere).toEqual([]);
+  });
+
+  test('app and session extension panels keep independent caps and order', () => {
+    const app = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ extensionId: 'demo', id, title: id.toUpperCase() }));
+    const session = ['s1', 's2', 's3', 's4', 's5'].map((id) => live(id));
+    const result = buildRailPanels({ ...base, app, live: session, railOrder: ['app:demo/b', 'app:demo/a', 'ext:s2', 'ext:s1'] });
+    expect(result.app.map((panel) => panel.railId)).toEqual(['app:demo/b', 'app:demo/a', 'app:demo/c', 'app:demo/d']);
+    expect(result.rail.map((panel) => panel.railId)).toEqual(['ext:s2', 'ext:s1', 'ext:s3', 'ext:s4']);
+    expect(result.overflow.map((panel) => panel.railId)).toEqual(['ext:s5', 'app:demo/e']);
   });
 });
 

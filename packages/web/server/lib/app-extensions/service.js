@@ -215,14 +215,21 @@ export const createAppExtensionService = ({ dataDir, logger = console, onChange 
   const view = (ext) => {
     const runtime = runtimes.get(ext.id);
     const error = runtime?.error;
+    const on = enabled.has(ext.id);
+    const panelCount = runtime ? runtime.panels.size : 0;
     return {
       id: ext.id,
       name: ext.name,
       version: ext.version,
       ...(ext.description ? { description: ext.description } : {}),
-      enabled: enabled.has(ext.id),
+      enabled: on,
+      builtin: false,
+      installed: true,
+      capabilities: ['ui', 'commands', 'storage'],
+      health: { state: !on ? 'disabled' : error ? 'failed' : 'ready', pid: null, activeRequests: 0 },
       ...(error ? { error } : {}),
-      panels: runtime ? runtime.panels.size : 0,
+      surfaces: { count: panelCount },
+      panels: panelCount,
     };
   };
 

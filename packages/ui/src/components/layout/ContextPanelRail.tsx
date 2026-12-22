@@ -509,7 +509,8 @@ export const ContextPanelRail: React.FC = () => {
     ? 'error'
     : railPanels.overflow.some((panel) => panel.attention === 'warning') ? 'warning' : null;
 
-  const hasExtensionContent = extensionSignature !== '' || railPanels.overflow.length > 0;
+  const hasExtensionContent = extensionSignature !== ''
+    || railPanels.overflow.length > 0;
   const lastSeenExtSigRef = React.useRef<Record<string, string>>({});
 
   React.useEffect(() => {
@@ -548,10 +549,13 @@ export const ContextPanelRail: React.FC = () => {
   }, [contextRailOrder, screenWidth, tabs, githubScope, hasExtensionContent]);
 
   const panelRailIds = React.useMemo(() => railPanels.rail.map((panel) => panel.railId as string), [railPanels.rail]);
+  const panelRailIdSet = React.useMemo(() => new Set(panelRailIds), [panelRailIds]);
+  const appRailIds = React.useMemo(() => railPanels.app.map((panel) => panel.railId as string), [railPanels.app]);
+  const appRailIdSet = React.useMemo(() => new Set(appRailIds), [appRailIds]);
 
-  // Built-ins and panels sort in their own groups; a drag across the divider
-  // does nothing. Ids outside the dragged group keep their place, so an
-  // absent panel's spot survives.
+  // Built-ins, app extension panels, and session panels sort in their own
+  // groups; a drag across a group boundary does nothing. Ids outside the
+  // dragged group keep their place, so an absent panel's spot survives.
   const handleDragEnd = React.useCallback((event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) {
@@ -560,14 +564,18 @@ export const ContextPanelRail: React.FC = () => {
     const activeId = String(active.id);
     const overId = String(over.id);
     const railOrder = useUIStore.getState().contextRailOrder;
-    const panelDrag = isRailPanelId(activeId);
-    if (panelDrag !== isRailPanelId(overId)) return;
-    const groupIds = panelDrag
-      ? panelRailIds
-      : sortContextSurfaces(railOrder).map((surface) => surface.id as string);
+    const builtInDrag = !isRailPanelId(activeId) && !isRailPanelId(overId);
+    const appDrag = appRailIdSet.has(activeId) && appRailIdSet.has(overId);
+    const panelDrag = panelRailIdSet.has(activeId) && panelRailIdSet.has(overId);
+    if (!builtInDrag && !appDrag && !panelDrag) return;
+    const groupIds = appDrag
+      ? appRailIds
+      : panelDrag
+        ? panelRailIds
+        : sortContextSurfaces(railOrder).map((surface) => surface.id as string);
     const next = reorderRailGroup(railOrder, groupIds, activeId, overId);
     if (next) setContextRailOrder(next);
-  }, [panelRailIds, setContextRailOrder]);
+  }, [appRailIdSet, appRailIds, panelRailIdSet, panelRailIds, setContextRailOrder]);
 
   // A panel this session does not run is on the rail only for its open tab:
   // Close removes it. Hiding it would close the tab too and leave no row in
@@ -631,6 +639,34 @@ export const ContextPanelRail: React.FC = () => {
             );
           })}
         </SortableContext>
+        {railPanels.app.length > 0 ? (
+          <>
+            <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" />
+            <SortableContext items={appRailIds} strategy={verticalListSortingStrategy}>
+              {railPanels.app.map((panel, index) => {
+                const count = panel.count ?? null;
+                return (
+                  <ContextPanelRailItem
+                    key={panel.railId}
+                    itemId={panel.railId}
+                    icon={panel.icon}
+                    isActive={activePanelRailId === panel.railId}
+                    showActivityDot={Boolean(panel.attention)}
+                    dotTone={panel.attention ?? 'info'}
+                    label={panel.label}
+                    description={panel.description}
+                    badgeCount={panel.attention ? null : count}
+                    badgeAriaLabel={count ? `${panel.label}, ${count}` : null}
+                    orderNumber={surfaces.length + index + 1}
+                    showOrderNumber={revealNumbers}
+                    onSelect={() => openContextRailPanel(directoryKey, panel.railId, panel.label)}
+                    menu={panelMenu(panel)}
+                  />
+                );
+              })}
+            </SortableContext>
+          </>
+        ) : null}
         {railPanels.rail.length > 0 ? (
           <>
             <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" />
@@ -650,7 +686,7 @@ export const ContextPanelRail: React.FC = () => {
                     // An attention dot outranks the count, so a warning is never hidden.
                     badgeCount={panel.attention ? null : count}
                     badgeAriaLabel={count ? `${panel.label}, ${count}` : null}
-                    orderNumber={surfaces.length + index + 1}
+                    orderNumber={surfaces.length + railPanels.app.length + index + 1}
                     showOrderNumber={revealNumbers}
                     onSelect={() => openContextRailPanel(directoryKey, panel.railId, panel.label)}
                     menu={panelMenu(panel)}

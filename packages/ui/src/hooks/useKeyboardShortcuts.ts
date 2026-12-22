@@ -409,7 +409,9 @@ export const useKeyboardShortcuts = () => {
           screenWidth: window.innerWidth,
           tabs: railTabs,
           githubScope,
-          hasExtensionContent: Boolean(railSession?.extensionWidgets.size) || railPanels.overflow.length > 0,
+          hasExtensionContent: Boolean(railSession?.extensionWidgets.size)
+            || railPanels.overflow.length > 0,
+          appPanels: railPanels.app,
           panels: railPanels.rail,
         });
         const target = railItems[switchSurfaceDigit - 1];

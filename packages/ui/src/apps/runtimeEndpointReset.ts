@@ -18,6 +18,8 @@ import { usePromptTemplatesStore } from '@/stores/usePromptTemplatesStore';
 import { useSkillsStore } from '@/stores/useSkillsStore';
 import { useExtensionConfigStore } from '@/plugins/extensionConfigStore';
 import { useMarketplaceStore } from '@/plugins/marketplaceStore';
+import { useAppExtensionsStore } from '@/plugins/app/store';
+import { useAppExtensionUiStore } from '@/plugins/app/uiStore';
 import { usePluginsStore } from '@/plugins/store';
 import { usePluginSessionStore } from '@/plugins/sessionStore';
 import { clearCommandCatalogForRuntimeSwitch } from '@/lib/pi/commandCatalog';
@@ -64,6 +66,8 @@ export const resetAppForRuntimeEndpointChange = (detail: RuntimeEndpointChangedD
   usePluginSessionStore.getState().resetForRuntimeSwitch();
   useExtensionConfigStore.getState().resetForRuntimeSwitch();
   useMarketplaceStore.getState().resetForRuntimeSwitch();
+  useAppExtensionsStore.getState().resetForRuntimeSwitch();
+  useAppExtensionUiStore.getState().resetForRuntimeSwitch();
   useConfigStore.setState({
     providers: [],
     isConnected: false,

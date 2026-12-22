@@ -7,6 +7,7 @@ import { ContextPanel } from './ContextPanel';
 import { ContextPanelRail } from './ContextPanelRail';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { CommandPalette } from '../ui/CommandPalette';
+import { AppExtensionRuntime } from '@/plugins/app/AppExtensionRuntime';
 import { HelpDialog } from '../ui/HelpDialog';
 import { SessionSidebar } from '@/components/session/SessionSidebar';
 import { SessionDialogs } from '@/components/session/SessionDialogs';
@@ -393,6 +394,7 @@ export const MainLayout: React.FC = () => {
                 <CommandPalette />
                 <HelpDialog />
                 <SessionDialogs />
+                <AppExtensionRuntime />
 
                 {isMobile ? (
                 <DrawerProvider value={{

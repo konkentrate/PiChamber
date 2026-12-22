@@ -11,9 +11,12 @@ import { useExtensionPanelOpener } from './panelOpenerContext';
 import { useExtensionPanel, useSessionLoaded } from './panelState';
 import { runSessionCommand } from './runCommand';
 
+export type ExtensionCommandRunner = (command: string, args?: string) => Promise<unknown>;
+
 interface ActionButtonProps {
     action: ExtensionUiAction;
     sessionId?: string | null;
+    runCommand?: ExtensionCommandRunner;
 }
 
 const ActionIcon: React.FC<{ action: ExtensionUiAction; busy: boolean }> = ({ action, busy }) => {
@@ -53,7 +56,11 @@ const OpenActionButton: React.FC<{ action: ExtensionUiOpenAction; sessionId?: st
  * composer control: at once, without a transcript row. The daemon refuses a
  * command the session's extensions do not register.
  */
-const CommandActionButton: React.FC<{ action: ExtensionUiCommandAction; sessionId: string }> = ({ action, sessionId }) => {
+const CommandActionButton: React.FC<{
+    action: ExtensionUiCommandAction;
+    sessionId?: string | null;
+    runCommand?: ExtensionCommandRunner;
+}> = ({ action, sessionId, runCommand }) => {
     const [pending, setPending] = React.useState(false);
     const [confirming, setConfirming] = React.useState(false);
     const [prompting, setPrompting] = React.useState(false);
@@ -63,19 +70,24 @@ const CommandActionButton: React.FC<{ action: ExtensionUiCommandAction; sessionI
     // A ref, not state, so two clicks in one frame still run the command once.
     const pendingRef = React.useRef(false);
 
-    const runCommand = React.useCallback(async (args?: string) => {
+    const executeCommand = React.useCallback(async (args?: string) => {
         if (pendingRef.current) return;
+        if (!runCommand && !sessionId) return;
         pendingRef.current = true;
         setPending(true);
         try {
-            await runSessionCommand({ sessionId, directory, command: action.command, args });
+            if (runCommand) {
+                await runCommand(action.command, args);
+            } else if (sessionId) {
+                await runSessionCommand({ sessionId, directory, command: action.command, args });
+            }
         } catch {
             toast.error(`Could not run ${action.label}`);
         } finally {
             pendingRef.current = false;
             setPending(false);
         }
-    }, [sessionId, action.command, action.label, directory]);
+    }, [sessionId, action.command, action.label, directory, runCommand]);
 
     const runAction = React.useCallback(async () => {
         if (action.promptForArgs) {
@@ -83,8 +95,8 @@ const CommandActionButton: React.FC<{ action: ExtensionUiCommandAction; sessionI
             setPromptValue('');
             return;
         }
-        await runCommand(action.args);
-    }, [action, runCommand]);
+        await executeCommand(action.args);
+    }, [action, executeCommand]);
 
     const handleClick = React.useCallback(async () => {
         if (pendingRef.current || action.disabled) return;
@@ -124,7 +136,7 @@ const CommandActionButton: React.FC<{ action: ExtensionUiCommandAction; sessionI
                 onSubmit={(event) => {
                     event.preventDefault();
                     setPrompting(false);
-                    void runCommand(promptValue);
+                    void executeCommand(promptValue);
                 }}
             >
                 <input
@@ -162,17 +174,21 @@ const CommandActionButton: React.FC<{ action: ExtensionUiCommandAction; sessionI
 };
 
 /** A card, panel or tool view button: runs a command or opens a panel. */
-export const ExtensionActionButton: React.FC<ActionButtonProps> = ({ action, sessionId }) => {
+export const ExtensionActionButton: React.FC<ActionButtonProps> = ({ action, sessionId, runCommand }) => {
     if (isOpenAction(action)) return <OpenActionButton action={action} sessionId={sessionId} />;
-    if (!sessionId) return null;
-    return <CommandActionButton action={action} sessionId={sessionId} />;
+    if (!sessionId && !runCommand) return null;
+    return <CommandActionButton action={action} sessionId={sessionId} runCommand={runCommand} />;
 };
 
 /** A row of buttons. */
-export const ExtensionActionRow: React.FC<{ actions: readonly ExtensionUiAction[]; sessionId?: string | null }> = ({ actions, sessionId }) => (
+export const ExtensionActionRow: React.FC<{
+    actions: readonly ExtensionUiAction[];
+    sessionId?: string | null;
+    runCommand?: ExtensionCommandRunner;
+}> = ({ actions, sessionId, runCommand }) => (
     <div className="flex min-w-0 flex-wrap gap-1.5">
         {actions.map((action) => (
-            <ExtensionActionButton key={extensionActionKey(action)} action={action} sessionId={sessionId} />
+            <ExtensionActionButton key={extensionActionKey(action)} action={action} sessionId={sessionId} runCommand={runCommand} />
         ))}
     </div>
 );
