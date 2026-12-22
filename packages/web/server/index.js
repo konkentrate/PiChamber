@@ -23,6 +23,9 @@ import { combineDaemonReadyHooks, createPluginDaemonSync } from './lib/plugins/d
 import { createPiSettingsStore } from './lib/pi/settings-store.js';
 import { titleSettingsFrom } from './lib/pi/title-generation.js';
 import { registerPluginRoutes } from './lib/plugins/routes.js';
+import { createAppExtensionService } from './lib/app-extensions/service.js';
+import { extensionsRoot as appExtensionsRoot } from './lib/app-extensions/store.js';
+import { registerAppExtensionRoutes } from './lib/app-extensions/routes.js';
 import { createFeaturedSource, DEFAULT_FEATURED_URL } from './lib/marketplace/featured.js';
 import { createNpmRegistry } from './lib/marketplace/npm-registry.js';
 import { registerMarketplaceRoutes } from './lib/marketplace/routes.js';
@@ -360,6 +363,19 @@ export async function startWebUiServer(options = {}) {
     buildConfig: (scope) => pluginService.daemonConfig(scope),
     refresh: () => piSessionDaemonRuntime?.health(),
   });
+  const appExtensionService = createAppExtensionService({
+    dataDir: PICHAMBER_DATA_DIR,
+    onChange: () => appExtensionDaemonSync.changed(),
+  });
+  const appExtensionDaemonSync = createPluginDaemonSync({
+    command: 'app-extensions.configure',
+    label: 'app-extensions',
+    buildConfig: async () => {
+      const config = await appExtensionService.agentEntries();
+      return { root: appExtensionsRoot(PICHAMBER_DATA_DIR), extensions: config.extensions };
+    },
+    refresh: () => piSessionDaemonRuntime?.health(),
+  });
   // Session title settings: pushed the same way, because a sandboxed
   // project's daemon cannot read the PiChamber data folder they live in.
   const piSettingsStore = createPiSettingsStore();
@@ -400,6 +416,7 @@ export async function startWebUiServer(options = {}) {
       version: PICHAMBER_VERSION,
       onDaemonReady: combineDaemonReadyHooks(
         pluginDaemonSync.onDaemonReadyFor({ roots }),
+        appExtensionDaemonSync.onDaemonReadyFor({ roots }),
         titleDaemonSync.onDaemonReady,
       ),
     }),
@@ -416,6 +433,7 @@ export async function startWebUiServer(options = {}) {
     },
   });
   registerPluginRoutes(app, { service: pluginService, onChange: pluginDaemonSync.changed });
+  const appExtensionRoutes = registerAppExtensionRoutes(app, { service: appExtensionService });
   // The new-session wallpaper picture (lib/wallpaper/DOCUMENTATION.md).
   registerWallpaperRoutes(app, { express, store: createWallpaperImageStore({ dataDir: PICHAMBER_DATA_DIR }) });
   // Marketplace: npm search and the featured list (lib/marketplace/DOCUMENTATION.md).
@@ -479,8 +497,15 @@ export async function startWebUiServer(options = {}) {
     dataDir: PICHAMBER_DATA_DIR,
     port: typeof resolvedPort === 'number' ? resolvedPort : port,
     version: PICHAMBER_VERSION,
-    onDaemonReady: combineDaemonReadyHooks(pluginDaemonSync.onDaemonReady, titleDaemonSync.onDaemonReady),
+    onDaemonReady: combineDaemonReadyHooks(
+      pluginDaemonSync.onDaemonReady,
+      appExtensionDaemonSync.onDaemonReady,
+      titleDaemonSync.onDaemonReady,
+    ),
   });
+  void appExtensionService.list()
+    .then(() => appExtensionDaemonSync.changed())
+    .catch((error) => console.warn(`[app-extensions] startup failed: ${error?.code ?? error?.message ?? 'UNKNOWN'}`));
   if (typeof resolvedPort === 'number') {
     process.send?.({
       type: 'pichamber:ready',
@@ -547,6 +572,7 @@ export async function startWebUiServer(options = {}) {
       // asking the HTTP server to wait on its sockets.
       liveRevocation.dispose();
       piRuntimeRoutes.closeEventStreams();
+      appExtensionRoutes.closeEventStreams();
       await Promise.allSettled([
         notificationWatcher?.stop(),
         openUrlIntake.stop(),

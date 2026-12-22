@@ -51,6 +51,7 @@ import { getPiRuntimeExtensionFactories } from './builtin-extensions.js';
 import { createExtensionConfig } from './extension-config.js';
 import { describeRuntimeReplacements } from './extension-replacements.js';
 import { createPluginHost } from './plugin-host.js';
+import { createAppExtensionHost } from './app-extension-host.js';
 import {
   SESSION_DAEMON_DEFAULT_MESSAGE_PAGE_LIMIT,
   SESSION_DAEMON_MAX_FRAME_BYTES as MAX_FRAME_BYTES,
@@ -288,6 +289,8 @@ export function createSessionDaemon({
   extensionMessageRenderer: injectExtensionMessageRenderer,
   // Configured only by the server through `plugins.configure`.
   pluginHost = createPluginHost(),
+  // Configured only by the server through `app-extensions.configure`.
+  appExtensionHost = createAppExtensionHost(),
   // What title generation needs from the PiChamber sidecar: the automatic
   // titles toggle and the model (../title-generation.js). Only the server's
   // `titles.configure` push sets them (a sandbox daemon cannot read the data
@@ -748,7 +751,7 @@ export function createSessionDaemon({
     cwd: outsideSandbox(targetCwd),
     agentDir,
     resourceLoaderOptions: {
-      extensionFactories: [...(await getPiRuntimeExtensionFactories()), ...pluginHost.extensionFactories()],
+      extensionFactories: [...(await getPiRuntimeExtensionFactories()), ...pluginHost.extensionFactories(), ...appExtensionHost.extensionFactories()],
     },
   });
 
@@ -1031,7 +1034,7 @@ export function createSessionDaemon({
     ?? ((runtimeOptions, runtimeHooks) => createPiSessionRuntime(runtimeOptions, runtimeHooks));
   const createRuntime = (runtimeOptions, extraHooks) => baseCreateRuntime(runtimeOptions, {
     createExtensionBindings: buildExtensionBindings,
-    pluginExtensionFactories: pluginHost.extensionFactories,
+    pluginExtensionFactories: () => [...pluginHost.extensionFactories(), ...appExtensionHost.extensionFactories()],
     ...(readOnlyAuth ? { createServices: injectCreateServices } : {}),
     ...extraHooks,
   });
@@ -5811,6 +5814,12 @@ export function createSessionDaemon({
         const { enabledChanged, plugins } = await pluginHost.configure(message.payload);
         const deferred = enabledChanged ? await scheduleRuntimeRecreation() : false;
         writeFrame(socket, { protocolVersion: PROTOCOL_VERSION, kind: 'response', requestId: message.requestId, result: { plugins, enabledChanged, deferred } });
+        return;
+      }
+      case 'app-extensions.configure': {
+        const { enabledChanged, extensions } = await appExtensionHost.configure(message.payload);
+        const deferred = enabledChanged ? await scheduleRuntimeRecreation() : false;
+        writeFrame(socket, { protocolVersion: PROTOCOL_VERSION, kind: 'response', requestId: message.requestId, result: { extensions, enabledChanged, deferred } });
         return;
       }
       case 'titles.configure': {
