@@ -16,10 +16,11 @@ interface TabletHeaderProps {
   openTab: MobileWorkspaceTab | null;
   onSelectTab: (tab: MobileWorkspaceTab) => void;
   onSelectApp: (wasActive: boolean) => void;
+  appActive: boolean;
 }
 
 /** The tablet header: the workspace tabs, context usage and project actions. The session is named in the sidebar. */
-export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSelectTab, onSelectApp }) => {
+export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSelectTab, onSelectApp, appActive }) => {
   const headerRef = React.useRef<HTMLElement>(null);
   useTitlebarMetrics(headerRef);
   const [metadataOpen, setMetadataOpen] = React.useState(false);
@@ -34,7 +35,8 @@ export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSel
       <div className="app-region-drag relative flex select-none items-center gap-2 px-3 py-2">
         <TitlebarSpacer controlsWidth="2.75rem" />
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <div className="flex items-center gap-0.5 rounded-lg bg-[var(--surface-muted)]/50 p-0.5" role="tablist" aria-label="Workspace">
+          <div className="flex max-w-[50vw] items-center gap-0.5 overflow-x-auto rounded-lg bg-[var(--surface-muted)]/50 p-0.5 scrollbar-none"
+            role="tablist" aria-label="Workspace" data-no-drawer-swipe="true">
             {tabs.map(({ id, icon, label }) => (
               <Tooltip key={id}>
                 <TooltipTrigger asChild>
@@ -42,7 +44,7 @@ export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSel
                     type="button"
                     role="tab"
                     aria-label={label}
-                    aria-selected={openTab === id}
+                    aria-selected={!appActive && openTab === id}
                     onClick={() => {
                       // Puts the on-screen keyboard away before the panel opens.
                       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -50,8 +52,8 @@ export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSel
                       onSelectTab(id);
                     }}
                     className={cn(
-                      'app-region-no-drag flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                      openTab === id
+                      'app-region-no-drag flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                      !appActive && openTab === id
                         ? 'bg-interactive-selection text-interactive-selection-foreground'
                         : 'text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
                     )}

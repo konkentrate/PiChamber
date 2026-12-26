@@ -2,7 +2,7 @@ import path from 'node:path';
 import { AppError, createAppRegistry } from './registry.js';
 import { createAppEnablement } from './store.js';
 
-export const registerAppRoutes = (app, { dataDir, directory, registry = createAppRegistry({
+export const registerAppRoutes = (app, { express, requireAuth, dataDir, directory, registry = createAppRegistry({
   directory,
   enablement: createAppEnablement(path.join(dataDir, 'apps', 'enabled.json')),
 }) }) => {
@@ -22,13 +22,15 @@ export const registerAppRoutes = (app, { dataDir, directory, registry = createAp
       }
     }
   };
-  app.get('/api/apps', route(() => registry.list()));
-  app.put('/api/apps/:appId/enabled', route(async ({ params, body }) => {
+  const authenticate = requireAuth ?? ((_req, _res, next) => next());
+  const parseAppJson = express.json({ limit: '256kb' });
+  app.get('/api/apps', authenticate, route(() => registry.list()));
+  app.put('/api/apps/:appId/enabled', authenticate, parseAppJson, route(async ({ params, body }) => {
     await registry.setEnabled(params.appId, body?.enabled);
     return { enabled: body.enabled };
   }));
-  app.get('/api/apps/:appId/panels/:panelId', route(({ params }) => registry.view(params.appId, params.panelId)));
-  app.post('/api/apps/:appId/panels/:panelId/actions/:action', route(({ params, body }) => (
+  app.get('/api/apps/:appId/panels/:panelId', authenticate, route(({ params }) => registry.view(params.appId, params.panelId)));
+  app.post('/api/apps/:appId/panels/:panelId/actions/:action', authenticate, parseAppJson, route(({ params, body }) => (
     registry.invoke(params.appId, params.panelId, params.action, body?.input)
   )));
 };

@@ -306,6 +306,13 @@ export async function startWebUiServer(options = {}) {
     addresses,
     serverLabel: os.hostname() || 'PiChamber',
   });
+  // Register before the broad API body parser so app mutations keep their 256 KiB cap.
+  registerAppRoutes(app, {
+    express,
+    requireAuth: requireApiAuth,
+    dataDir: PICHAMBER_DATA_DIR,
+    directory: process.env.PICHAMBER_APPS_DIR?.trim(),
+  });
   // Each route below still enforces its own narrower limit.
   app.use('/api', requireApiAuth, express.json({ limit: '50mb' }), express.urlencoded({ extended: true, limit: '50mb' }));
   registerSystemRoutes(app, {
@@ -390,7 +397,6 @@ export async function startWebUiServer(options = {}) {
     },
   });
   registerPluginRoutes(app, { service: pluginService, onChange: pluginDaemonSync.changed });
-  registerAppRoutes(app, { dataDir: PICHAMBER_DATA_DIR, directory: process.env.PICHAMBER_APPS_DIR?.trim() });
   // The new-session wallpaper picture (lib/wallpaper/DOCUMENTATION.md).
   registerWallpaperRoutes(app, { express, store: createWallpaperImageStore({ dataDir: PICHAMBER_DATA_DIR }) });
   // Marketplace: npm search and the featured list (lib/marketplace/DOCUMENTATION.md).

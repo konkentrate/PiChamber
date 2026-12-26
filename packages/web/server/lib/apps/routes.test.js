@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerAppRoutes } from './routes.js';
-import { registerAuthAndAccessRoutes, registerCommonRequestMiddleware } from '../server/core-routes.js';
 
 let root, directory, dataDir, server, base;
 const call = (suffix = '', method = 'GET', body) => fetch(`${base}/api/apps${suffix}`, {
@@ -20,13 +19,8 @@ beforeEach(async () => {
   dataDir = path.join(root, 'data');
   await cp(fileURLToPath(new URL('./fixtures/app-directory', import.meta.url)), directory, { recursive: true });
   const app = express();
-  registerCommonRequestMiddleware(app, { express });
-  registerAuthAndAccessRoutes(app, {
-    express,
-    tunnelAuthController: { classifyRequestScope: () => 'direct' },
-    uiAuthController: { requireAuth: (req, res, next) => req.get('x-test-deny') ? res.status(401).end() : next() },
-  });
-  registerAppRoutes(app, { dataDir, directory });
+  const requireAuth = (req, res, next) => req.get('x-test-deny') ? res.status(401).end() : next();
+  registerAppRoutes(app, { express, requireAuth, dataDir, directory });
   await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -43,6 +37,16 @@ describe('standalone app routes', () => {
     expect((await fetch(`${base}/api/apps/demo/enabled`, { headers, method: 'PUT', body: '{"enabled":true}' })).status).toBe(401);
     expect((await (await call()).json()).apps[0].enabled).toBe(false);
     expect((await fetch(`${base}/api/apps/demo/enabled`, { method: 'PUT', body: 'enabled=true' })).status).toBe(415);
+  });
+
+  it('rejects action and settings bodies above the bounded app request size', async () => {
+    const response = await fetch(`${base}/api/apps/demo/enabled`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true, padding: 'x'.repeat(300 * 1024) }),
+    });
+    expect(response.status).toBe(413);
+    expect((await call()).status).toBe(200);
   });
   it('lists the manifest by default, gates disabled panels, and renders both when enabled', async () => {
     const { apps } = await (await call()).json();

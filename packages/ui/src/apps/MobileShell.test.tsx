@@ -3,6 +3,7 @@ import { act, mount, setGlobal, settle, until, wholePage } from '@/test-kit/page
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useGitHubScopeStore } from '@/stores/useGitHubScopeStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { selectAppPanel } from '@/components/apps/appState';
 import type { PageElement } from '@/test-kit/dom';
 
 let back: () => boolean;
@@ -44,9 +45,21 @@ mock.module('./MobileHeader', () => ({
     <><button onClick={onOpenSessions}>List</button><button onClick={onOpenWorkspace}>Workspace button</button></>
   ),
 }));
+mock.module('@/components/apps/AppSurfaces', () => ({
+  MobileAppTabs: () => null,
+  MobileWorkspaceAppPanel: () => <p>App pane</p>,
+}));
 mock.module('./TabletHeader', () => ({
-  TabletHeader: ({ tabs, openTab, onSelectTab }: { tabs: { id: string }[]; openTab: string | null; onSelectTab: (id: string) => void }) => (
-    <>{tabs.map(({ id }) => <button key={id} aria-pressed={openTab === id} onClick={() => onSelectTab(id)}>{id}</button>)}</>
+  TabletHeader: ({ tabs, openTab, appActive, onSelectTab, onSelectApp }: {
+    tabs: { id: string }[]; openTab: string | null; appActive: boolean;
+    onSelectTab: (id: string) => void; onSelectApp: (wasActive: boolean) => void;
+  }) => (
+    <>{tabs.map(({ id }) => <button key={id} aria-pressed={!appActive && openTab === id} onClick={() => onSelectTab(id)}>{id}</button>)}
+      <button aria-pressed={appActive} onClick={() => {
+        selectAppPanel({ appId: 'demo', id: 'page', title: 'Counter' });
+        onSelectApp(appActive);
+      }}>Counter app</button>
+    </>
   ),
 }));
 const { MobileShell } = await import('./MobileShell');
@@ -120,6 +133,24 @@ test.each<[string, () => Promise<void>, string[]]>([
   await open(PHONE);
   await gesture();
   expect(openPanels()).toEqual(opened);
+});
+
+test('tablet app tabs replace a built-in selection and switching back leaves the workspace open', async () => {
+  await open(TABLET);
+  await page.click('changes');
+  expect(on('changes').getAttribute('aria-pressed')).toBe('true');
+  expect(openPanels()).toContain('Workspace');
+
+  await page.click('Counter app');
+  expect(on('Counter app').getAttribute('aria-pressed')).toBe('true');
+  expect(on('changes').getAttribute('aria-pressed')).toBe('false');
+  expect(openPanels()).toContain('Workspace');
+  expect(on('App pane').textContent).toBe('App pane');
+
+  await page.click('changes');
+  expect(on('changes').getAttribute('aria-pressed')).toBe('true');
+  expect(on('Counter app').getAttribute('aria-pressed')).toBe('false');
+  expect(openPanels()).toContain('Workspace');
 });
 
 test('a drawer follows the finger without rendering the chat, and closes towards its own side only', async () => {

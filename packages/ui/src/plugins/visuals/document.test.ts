@@ -35,7 +35,7 @@ const innerOf = (doc: string): string => {
 test('standalone app frames are offline and expose only a scoped JSON action bridge', async () => {
   const payload = { count: 1, text: '</script><script>unexpected()</script>' };
   const doc = buildVisualDocument({ html: '<p>App</p>', theme, allowNetwork: false, app: { data: payload } });
-  expect(doc).toContain(`content="${visualOuterPolicy(false)}"`);
+  expect(doc).toContain(`content="${visualContentSecurityPolicy(false)}"`);
   expect(doc).toContain('e.source===parent');
   const inner = innerOf(doc);
   expect(inner).not.toContain('window.pichamber=');

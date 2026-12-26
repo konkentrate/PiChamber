@@ -226,8 +226,9 @@ export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = 
               <TabletHeader
                 tabs={workspaceTabs}
                 openTab={workspaceOpen ? workspaceTab : null}
+                appActive={workspaceOpen && appSelected}
                 onSelectTab={(tab) => {
-                  setWorkspaceOpen(!workspaceOpen || tab !== workspaceTab);
+                  setWorkspaceOpen(!workspaceOpen || appSelected || tab !== workspaceTab);
                   selectWorkspaceTab(tab);
                 }}
                 onSelectApp={selectApp}

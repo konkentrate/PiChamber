@@ -208,13 +208,13 @@ export const ContextPanelRail: React.FC = () => {
   // Panels that are hidden or over the limit are listed in Extensions, which carries their dot.
   const { rail, overflow } = useRailPanels(sessionId, railOrder, railHidden, showingRailPanel(panelState));
   const overflowDot = (['error', 'warning'] as const).find((tone) => overflow.some((panel) => panel.attention === tone));
-  const items = getContextRailItems({
+  const items = directory ? getContextRailItems({
     railOrder,
     tabs: panelState?.tabs ?? [],
     githubScope: toGitHubRailScopeState(githubScope),
     hasExtensionContent: widgets.any || overflow.length > 0,
     panels: rail,
-  });
+  }) : [];
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -231,7 +231,7 @@ export const ContextPanelRail: React.FC = () => {
     if (next) setContextRailOrder(next);
   };
 
-  if (!directory) return null;
+  if (!directory && visibleApps.length === 0 && !hiddenApps) return null;
 
   const buttons = items.map((item, index) => {
     const number = showNumbers ? index + 1 : null;
