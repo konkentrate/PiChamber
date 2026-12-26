@@ -107,7 +107,7 @@ export const CONTEXT_SURFACES: readonly ContextSurfaceDescriptor[] = [
   },
   {
     id: 'extensions',
-    description: "Extension widgets for this session",
+    description: "Extension panels and widgets",
     mode: 'extensions',
     icon: 'plug-2',
     label: "Extensions",

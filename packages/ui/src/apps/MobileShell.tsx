@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { selectAppPanel, useAppCatalogSync, useAppState } from '@/components/apps/appState';
 import { AboutSettings } from '@/components/sections/pichamber/AboutSettings';
 import { TitlebarLeftControls } from '@/components/layout/TitlebarLeftControls';
 import { SessionSidebar } from '@/components/session/SessionSidebar';
@@ -51,6 +52,8 @@ const useHasGitHubTabs = (): boolean => {
 };
 
 export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = ({ onActiveConnectionDeleted }) => {
+  useAppCatalogSync();
+  const appSelected = useAppState((state) => state.selected !== null || state.directoryOpen);
   // A size, not a device: an unfolded phone is a tablet until it is folded
   // shut, and the app keeps running across that. Sessions then have a side
   // panel instead of a drawer; the workspace gets one only where it, the
@@ -81,6 +84,13 @@ export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = 
   const workspaceTabs = getMobileWorkspaceTabs(useHasGitHubTabs());
   const workspaceTab = workspaceTabs.some(({ id }) => id === chosenTab) ? chosenTab : 'changes';
   const closeWorkspace = React.useCallback(() => setWorkspaceOpen(false), []);
+  const selectWorkspaceTab = React.useCallback((tab: MobileWorkspaceTab) => {
+    selectAppPanel(null);
+    setChosenTab(tab);
+  }, []);
+  const selectApp = React.useCallback((wasActive: boolean) => {
+    setWorkspaceOpen(!wasActive);
+  }, []);
 
   const [page, setPage] = React.useState<AppPage | null>(null);
   const closePage = React.useCallback(() => setPage(null), []);
@@ -218,8 +228,9 @@ export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = 
                 openTab={workspaceOpen ? workspaceTab : null}
                 onSelectTab={(tab) => {
                   setWorkspaceOpen(!workspaceOpen || tab !== workspaceTab);
-                  setChosenTab(tab);
+                  selectWorkspaceTab(tab);
                 }}
+                onSelectApp={selectApp}
               />
             </>
           ) : (
@@ -267,7 +278,8 @@ export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = 
             closeLabel="Close workspace panel"
             className="oc-keyboard-inset-surface w-full"
           >
-            <MobileWorkspaceTabStrip tabs={workspaceTabs} tab={workspaceTab} onTabChange={setChosenTab} onClose={closeWorkspace} />
+            <MobileWorkspaceTabStrip tabs={workspaceTabs} tab={workspaceTab} appActive={workspaceOpen && appSelected}
+              onTabChange={selectWorkspaceTab} onSelectApp={selectApp} onClose={closeWorkspace} />
             {workspace}
           </PhoneDrawer>
         )}

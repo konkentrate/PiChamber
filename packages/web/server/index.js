@@ -25,6 +25,7 @@ import { combineDaemonReadyHooks, createPluginDaemonSync } from './lib/plugins/d
 import { createPiSettingsStore } from './lib/pi/settings-store.js';
 import { titleSettingsFrom } from './lib/pi/title-generation.js';
 import { registerPluginRoutes } from './lib/plugins/routes.js';
+import { registerAppRoutes } from './lib/apps/routes.js';
 import { createFeaturedSource, DEFAULT_FEATURED_URL } from './lib/marketplace/featured.js';
 import { createNpmRegistry } from './lib/marketplace/npm-registry.js';
 import { registerMarketplaceRoutes } from './lib/marketplace/routes.js';
@@ -389,6 +390,7 @@ export async function startWebUiServer(options = {}) {
     },
   });
   registerPluginRoutes(app, { service: pluginService, onChange: pluginDaemonSync.changed });
+  registerAppRoutes(app, { dataDir: PICHAMBER_DATA_DIR, directory: process.env.PICHAMBER_APPS_DIR?.trim() });
   // The new-session wallpaper picture (lib/wallpaper/DOCUMENTATION.md).
   registerWallpaperRoutes(app, { express, store: createWallpaperImageStore({ dataDir: PICHAMBER_DATA_DIR }) });
   // Marketplace: npm search and the featured list (lib/marketplace/DOCUMENTATION.md).

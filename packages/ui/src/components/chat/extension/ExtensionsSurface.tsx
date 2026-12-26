@@ -1,5 +1,8 @@
 import * as React from 'react';
 
+import { AppPanelDirectory } from '@/components/apps/AppPanelDirectory';
+import { useEnabledAppPanels } from '@/components/apps/appState';
+import { PanelDirectoryRow, PanelDirectorySection } from '@/components/extensions/PanelDirectory';
 import { usePiSessionSnapshot } from '@/sync/pi-session-context';
 import { showingRailPanel, useRailPanels } from '@/components/extensions/railPanels';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
@@ -26,7 +29,7 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
   const activeSessionId = sessionId ?? selectedSessionId;
 
   // Pi-native `ctx.ui.setWidget` content only. Statuses belong to the composer
-  // strip; PiChamber-only panels/apps are intentionally not rendered here yet.
+  // strip. Standalone app panels use the separate app directory, below.
   // The reducer replaces the widget map copy-on-write, so reference equality
   // is exact and stays cheap while unrelated session state streams.
   const widgetMap = usePiSessionSnapshot(
@@ -58,7 +61,8 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
     setCollapsedWidgets((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
-  if (widgets.length === 0 && panels.length === 0) {
+  const appPanels = useEnabledAppPanels();
+  if (widgets.length === 0 && panels.length === 0 && appPanels.length === 0) {
     return (
       <div
         className={cn('flex h-full flex-col items-center justify-center gap-1.5 p-6 text-center', className)}
@@ -79,7 +83,7 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
       data-testid="extensions-surface"
     >
       {panels.length > 0 ? (
-        <SurfaceSection title="Panels" count={panels.length}>
+        <PanelDirectorySection title="Panels" count={panels.length}>
           {panels.map((panel) => (
             <PanelRow
               key={panel.railId}
@@ -89,10 +93,11 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
               directoryKey={directoryKey}
             />
           ))}
-        </SurfaceSection>
+        </PanelDirectorySection>
       ) : null}
+      <AppPanelDirectory />
       {widgets.length > 0 ? (
-      <SurfaceSection title="Widgets" count={widgets.length}>
+      <PanelDirectorySection title="Widgets" count={widgets.length}>
         {widgets.map(([key, widget]) => (
           <CollapsibleRow
             key={key}
@@ -111,7 +116,7 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
             </div>
           </CollapsibleRow>
         ))}
-      </SurfaceSection>
+      </PanelDirectorySection>
       ) : null}
     </div>
   );
@@ -148,49 +153,21 @@ const PanelRow: React.FC<{ panel: RailPanelEntry; hidden: boolean; onRail: boole
       <span className="ml-auto shrink-0 whitespace-nowrap typography-micro text-muted-foreground">{status}</span>
     </>
   );
-  const rowClass = 'flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left';
   return (
-    <div className="group flex min-w-0 items-center gap-1 rounded-md hover:bg-interactive-hover" data-testid={`extension-panel-row-${panel.railId}`}>
-      {canOpen ? (
-        <button
-          type="button"
-          onClick={() => openPanel(directoryKey, panel.railId, panel.label, { toggle: false })}
-          className={cn(rowClass, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]')}
-        >
-          {content}
-        </button>
-      ) : (
-        <div className={rowClass} title={panel.description}>{content}</div>
-      )}
-      <button
-        type="button"
-        onClick={() => {
-          if (hidden) setHidden(panel.railId, false);
-          else if (panel.absent) closePanel(directoryKey, panel.railId);
-          else setHidden(panel.railId, true);
-        }}
-        className="shrink-0 rounded-md px-2 py-1 typography-micro text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]"
-      >
-        {hidden ? 'Show on rail' : panel.absent ? 'Close' : 'Hide from rail'}
-      </button>
-    </div>
+    <PanelDirectoryRow
+      testId={`extension-panel-row-${panel.railId}`}
+      content={content}
+      description={panel.description}
+      onOpen={canOpen ? () => openPanel(directoryKey, panel.railId, panel.label, { toggle: false }) : undefined}
+      action={hidden ? 'Show on rail' : panel.absent ? 'Close' : 'Hide from rail'}
+      onAction={() => {
+        if (hidden) setHidden(panel.railId, false);
+        else if (panel.absent) closePanel(directoryKey, panel.railId);
+        else setHidden(panel.railId, true);
+      }}
+    />
   );
 };
-
-/** Flat labelled section, matching the GitHub list sections in the rail. */
-const SurfaceSection: React.FC<{ title: string; count: number; children: React.ReactNode }> = ({
-  title,
-  count,
-  children,
-}) => (
-  <section aria-label={title} className="border-t border-border/60 first:border-t-0">
-    <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 typography-micro font-medium text-muted-foreground">
-      {title}
-      <span className="tabular-nums text-subtle-foreground">{count}</span>
-    </p>
-    <div className="flex flex-col p-1 pt-0.5">{children}</div>
-  </section>
-);
 
 /** Rail row with a chevron glyph column; the body indents under the title. */
 const CollapsibleRow: React.FC<{

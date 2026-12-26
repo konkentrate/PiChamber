@@ -1,9 +1,11 @@
 import React from 'react';
+import { appPanelRailId, openAppPanelDirectory, selectAppPanel, setAppPanelHidden, useAppPanelVisibility, useAppState } from '@/components/apps/appState';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 import { Icon } from '@/components/icon/Icon';
+import { resolvePanelIcon } from '@/lib/surfaces/panels';
 import type { IconName } from '@/components/icon/icons';
 import { showingRailPanel, useRailPanels } from '@/components/extensions/railPanels';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -92,9 +94,10 @@ const RailButton: React.FC<{
   gauge?: React.ReactNode;
   tooltip?: React.ReactNode;
   menu?: React.ReactNode;
+  sortable?: boolean;
   onSelect: () => void;
-}> = ({ id, icon, label, description, active, number, count = 0, countLabel, dot, gauge, tooltip, menu, onSelect }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+}> = ({ id, icon, label, description, active, number, count = 0, countLabel, dot, gauge, tooltip, menu, sortable = true, onSelect }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !sortable });
   const button = (
     <Tooltip delayDuration={150}>
       <TooltipTrigger asChild>
@@ -106,7 +109,8 @@ const RailButton: React.FC<{
           aria-label={count > 0 ? `${label}, ${countLabel ?? count}` : label}
           aria-pressed={active}
           className={cn(
-            'flex h-9 w-9 touch-none select-none items-center justify-center rounded-md transition-colors',
+            'flex h-9 w-9 select-none items-center justify-center rounded-md transition-colors',
+            sortable && 'touch-none',
             active
               ? 'bg-interactive-selection text-foreground'
               : 'text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
@@ -173,6 +177,11 @@ const useUnseenWidgets = (sessionId: string | null, showing: boolean): { any: bo
 };
 
 export const ContextPanelRail: React.FC = () => {
+  const appVisibility = useAppPanelVisibility();
+  const selectedApp = useAppState((state) => state.selected);
+  const appDirectoryOpen = useAppState((state) => state.directoryOpen);
+  const visibleApps = appVisibility.filter((entry) => !entry.hidden);
+  const hiddenApps = appVisibility.some((entry) => entry.hidden);
   const directory = normalizeContextPanelDirectoryKey(useEffectiveDirectory() ?? '');
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
   const isDraft = useSessionUIStore((state) => Boolean(state.newSessionDraft?.open));
@@ -285,6 +294,17 @@ export const ContextPanelRail: React.FC = () => {
         <SortableContext items={items.slice(0, surfaceCount).map((item) => item.id)} strategy={verticalListSortingStrategy}>
           {buttons.slice(0, surfaceCount)}
         </SortableContext>
+        {visibleApps.length > 0 || hiddenApps ? <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" /> : null}
+        {visibleApps.map(({ panel }) => (
+          <RailButton key={appPanelRailId(panel)} id={appPanelRailId(panel)} icon={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'}
+            label={panel.title} description={panel.appId} active={selectedApp?.appId === panel.appId && selectedApp.id === panel.id}
+            number={null} sortable={false} onSelect={() => selectAppPanel(panel)}
+            menu={<ContextMenuItem onClick={() => setAppPanelHidden(panel, true)}><Icon name="eye-off" className="mr-2 size-3.5" />Hide from rail</ContextMenuItem>} />
+        ))}
+        {hiddenApps || appDirectoryOpen ? (
+          <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={appDirectoryOpen}
+            number={null} sortable={false} onSelect={openAppPanelDirectory} />
+        ) : null}
         {rail.length > 0 ? <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" /> : null}
         <SortableContext items={rail.map((panel) => panel.railId)} strategy={verticalListSortingStrategy}>
           {buttons.slice(surfaceCount)}

@@ -659,6 +659,13 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['marketplace', 'browse', 'install', 'npm', 'gallery', 'store', 'find', 'search', 'pi install', 'update'],
   },
   {
+    id: 'plugins.pichamber-apps',
+    page: 'plugins',
+    title: 'PiChamber apps',
+    description: 'Enable standalone apps and their sidebar panels',
+    keywords: ['apps', 'extensions', 'panels', 'rail'],
+  },
+  {
     id: 'plugins.extensions',
     page: 'plugins',
     title: "Pi extensions",

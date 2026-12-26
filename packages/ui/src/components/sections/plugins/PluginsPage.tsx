@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Icon } from '@/components/icon/Icon';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
+import { AppsSettings } from '@/components/apps/AppsSettings';
 import {
   SETTINGS_DESCRIPTION_CLASS,
   SETTINGS_HELPER_CLASS,
@@ -489,6 +490,7 @@ export const PluginsPage: React.FC = () => {
       )}
     >
       {body}
+      <AppsSettings />
       <ExtensionsSection
         directory={directory}
         pluginNames={Object.fromEntries(plugins.map((plugin) => [plugin.id, plugin.name]))}

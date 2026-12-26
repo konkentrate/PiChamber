@@ -47,9 +47,10 @@ export interface VisualTheme {
   bad: string;
 }
 
-interface VisualDocumentOptions {
+type VisualDocumentOptions = {
   html: string;
   theme: VisualTheme;
+} & ({
   allowNetwork: boolean;
   /**
    * An extension's page: adds `window.pichamber` (its data, the open item,
@@ -57,7 +58,12 @@ interface VisualDocumentOptions {
    * arrive as messages, so they never reload the page.
    */
   extension?: { data: unknown; item: string | null };
-}
+  app?: never;
+} | {
+  allowNetwork: false;
+  extension?: never;
+  app: { data: unknown };
+});
 
 const OFFLINE_POLICY = [
   "default-src 'none'",
@@ -250,6 +256,27 @@ if(d.ok)p.resolve();else p.reject(new Error(typeof d.error==='string'?d.error:'T
 post({type:'ready'});
 })();`;
 
+/** Scoped frontend bridge for standalone apps. It does not expose Pi operations. */
+const appBridge = (data: unknown): string => `(function(){
+var K=${JSON.stringify(VISUAL_MESSAGE_KEY)};var seq=0;var pending=new Map();var callbacks=new Set();var value=${scriptJson(data)};
+function post(m){m[K]=true;parent.postMessage(m,'*')}
+window.pichamberApp=Object.freeze({
+get data(){return value},
+onData:function(cb){if(typeof cb!=='function')return function(){};callbacks.add(cb);cb(value);return function(){callbacks.delete(cb)}},
+invoke:function(action,input){return new Promise(function(resolve,reject){
+if(pending.size>=8){reject(new Error('Too many requests'));return}
+var id=++seq;var timer=setTimeout(function(){pending.delete(id);reject(new Error('The action timed out'))},30000);
+pending.set(id,{resolve:resolve,reject:reject,timer:timer});
+try{post({type:'app-action',id:id,action:action,input:input===undefined?null:input})}
+catch(e){clearTimeout(timer);pending.delete(id);reject(e)}
+})}});
+addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(!d||d[K]!==true)return;
+if(d.type==='app-data'){value=d.data;callbacks.forEach(function(cb){try{cb(value)}catch(e){setTimeout(function(){throw e})}})}
+else if(d.type==='app-result'){var p=pending.get(d.id);if(!p)return;pending.delete(d.id);clearTimeout(p.timer);
+if(d.ok)p.resolve(d.data);else p.reject(new Error('The app action was refused or failed'))}});
+post({type:'app-ready'});
+})();`;
+
 const DOCTYPE_RE = /^\s*<!doctype[^>]*>/i;
 
 /**
@@ -257,7 +284,7 @@ const DOCTYPE_RE = /^\s*<!doctype[^>]*>/i;
  * the page's own markup; the page's doctype is dropped and replaced with
  * ours so the page still renders in standards mode.
  */
-const buildPageDocument = ({ html, theme, allowNetwork, extension }: VisualDocumentOptions): string => {
+const buildPageDocument = ({ html, theme, allowNetwork, extension, app }: VisualDocumentOptions): string => {
   const body = html.replace(DOCTYPE_RE, '');
   return '<!doctype html>'
     + `<meta http-equiv="Content-Security-Policy" content="${visualContentSecurityPolicy(allowNetwork)}">`
@@ -268,6 +295,7 @@ const buildPageDocument = ({ html, theme, allowNetwork, extension }: VisualDocum
     + (extension
       ? `<style>${WORKING_STYLE}${PAGE_PARTS_STYLE}</style><script>${extensionBridge(extension)}${workingElement}${pagePartsScript}</script>`
       : '')
+    + (app ? `<style>${WORKING_STYLE}${PAGE_PARTS_STYLE}</style><script>${appBridge(app.data)}${workingElement}${pagePartsScript}</script>` : '')
     + body;
 };
 
@@ -300,7 +328,7 @@ export const buildVisualDocument = (options: VisualDocumentOptions): string => (
     + `<style>:root{color-scheme:${options.theme.colorScheme}}html,body{margin:0;height:100%;overflow:hidden;background:transparent}`
     + 'iframe{display:block;border:0;width:100%;height:100%}</style>'
     + `<iframe id="p" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${escapeAttribute(buildPageDocument(options))}"></iframe>`
-    + `<script>${outerRelay(Boolean(options.extension))}</script>`
+    + `<script>${outerRelay(Boolean(options.extension || options.app))}</script>`
 );
 
 /** Reads the app's current theme from its CSS variables. */

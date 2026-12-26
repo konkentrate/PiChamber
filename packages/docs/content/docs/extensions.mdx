@@ -142,6 +142,20 @@ inside the daemon's pi runtime via the SDK's canonical discovery and trust flow
 (`~/.pi/agent/extensions`, `.pi/extensions`, package `pi.extensions`).
 Everything below is optional.
 
+## Standalone PiChamber apps
+
+An app is separate from a Pi extension: it can show a panel with no Pi
+session open. Place an app's `app.json` and `app.mjs` in its own folder under
+the server's `PICHAMBER_APPS_DIR`, then enable it under **Settings →
+Extensions & Plugins → PiChamber apps**. Only use an operator-controlled
+folder and code you trust: app modules run with the server's privileges.
+
+Use the `@pi-chamber/web/app` types and the counter example in
+`packages/web/server/lib/apps/fixtures/app-directory/demo` to get started.
+An app can return native blocks or offline HTML; both use named app actions,
+not Pi session commands. See `packages/web/server/lib/apps/DOCUMENTATION.md`
+for the manifest, frame bridge, and install layout.
+
 ## The PiChamber extension API
 
 Everything PiChamber adds for extensions is a function on one object,

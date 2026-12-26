@@ -1,4 +1,6 @@
 import React from 'react';
+import { SelectedAppPanel } from '@/components/apps/AppSurfaces';
+import { useAppCatalogSync } from '@/components/apps/appState';
 import { ArchiveView } from '@/components/views/ArchiveView';
 import { ChatView } from '@/components/views/ChatView';
 import { SessionDialogs } from '@/components/session/SessionDialogs';
@@ -63,6 +65,7 @@ const SettingsDialog: React.FC = () => {
 
 /** The desktop layout. Phones and tablets have their own, `apps/MobileShell`. */
 export const MainLayout: React.FC = () => {
+  useAppCatalogSync();
   const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
   const isSettingsOpen = useUIStore((state) => state.isSettingsDialogOpen);
   const setSidebarOpen = useUIStore((state) => state.setSidebarOpen);
@@ -91,6 +94,7 @@ export const MainLayout: React.FC = () => {
                   <ErrorBoundary><ArchiveView /></ErrorBoundary>
                 </main>
                 <ContextPanel />
+                <ErrorBoundary><SelectedAppPanel /></ErrorBoundary>
               </div>
               <ErrorBoundary><ContextPanelRail /></ErrorBoundary>
             </div>

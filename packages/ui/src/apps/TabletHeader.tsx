@@ -7,6 +7,7 @@ import { useTitlebarMetrics } from '@/components/layout/useTitlebarMetrics';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { MobileSessionMetadataButton } from './MobileSessionMetadata';
+import { MobileAppTabs } from '@/components/apps/AppSurfaces';
 import type { MobileWorkspaceTab, MobileWorkspaceTabDef } from './mobileWorkspaceTabs';
 
 interface TabletHeaderProps {
@@ -14,10 +15,11 @@ interface TabletHeaderProps {
   /** The workspace tab on screen, if the workspace is open. */
   openTab: MobileWorkspaceTab | null;
   onSelectTab: (tab: MobileWorkspaceTab) => void;
+  onSelectApp: (wasActive: boolean) => void;
 }
 
 /** The tablet header: the workspace tabs, context usage and project actions. The session is named in the sidebar. */
-export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSelectTab }) => {
+export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSelectTab, onSelectApp }) => {
   const headerRef = React.useRef<HTMLElement>(null);
   useTitlebarMetrics(headerRef);
   const [metadataOpen, setMetadataOpen] = React.useState(false);
@@ -60,6 +62,7 @@ export const TabletHeader: React.FC<TabletHeaderProps> = ({ tabs, openTab, onSel
                 <TooltipContent>{label}</TooltipContent>
               </Tooltip>
             ))}
+            <MobileAppTabs compact workspaceOpen={openTab !== null} onSelect={onSelectApp} />
           </div>
           <MobileSessionMetadataButton
             open={metadataOpen}
