@@ -66,14 +66,21 @@ test.each([
   await settle(() => useSessionUIStore.setState({ newSessionDraft: { open: false } as never }));
 });
 
-test('standalone app rail entries remain interactive without a selected directory', async () => {
+test('standalone app rail entries remain sortable and interactive without a selected directory', async () => {
   useSessionUIStore.setState({ currentSessionId: null });
   useDirectoryStore.setState({ currentDirectory: '' });
+  useUIStore.setState({ appPanelRailOrder: ['app:demo/page'] });
   await open(<ContextPanelRail />);
   await settle(() => useAppState.setState({
-    catalog: { apps: [{ id: 'demo', title: 'App API demo', enabled: true, panels: [{ id: 'blocks', title: 'Counter · blocks' }] }], unavailable: [] },
+    catalog: { apps: [{ id: 'demo', title: 'App API demo', enabled: true, panels: [
+      { id: 'blocks', title: 'Counter · blocks' },
+      { id: 'page', title: 'Counter · page' },
+    ] }], unavailable: [] },
     error: false,
   } as never));
+  const buttons = [...page.container.querySelectorAll('nav[aria-label="Panel surfaces"] button')]
+    .filter((button) => ['Counter · blocks', 'Counter · page'].includes(button.getAttribute('aria-label') ?? ''));
+  expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Counter · page', 'Counter · blocks']);
   const button = page.container.querySelector('[aria-label="Counter · blocks"]');
   expect(button).not.toBeNull();
   expect(button?.getAttribute('aria-disabled')).not.toBe('true');

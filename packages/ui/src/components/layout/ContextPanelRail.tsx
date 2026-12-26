@@ -1,5 +1,5 @@
 import React from 'react';
-import { appPanelRailId, openAppPanelDirectory, selectAppPanel, setAppPanelHidden, useAppPanelVisibility, useAppState } from '@/components/apps/appState';
+import { appPanelRailId, isAppPanelRailId, openAppPanelDirectory, reorderAppPanels, selectAppPanel, setAppPanelHidden, sortAppPanelsByRailOrder, useAppPanelVisibility, useAppState } from '@/components/apps/appState';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -180,7 +180,8 @@ export const ContextPanelRail: React.FC = () => {
   const appVisibility = useAppPanelVisibility();
   const selectedApp = useAppState((state) => state.selected);
   const appDirectoryOpen = useAppState((state) => state.directoryOpen);
-  const visibleApps = appVisibility.filter((entry) => !entry.hidden);
+  const appPanelRailOrder = useUIStore((state) => state.appPanelRailOrder);
+  const visibleApps = sortAppPanelsByRailOrder(appVisibility.filter((entry) => !entry.hidden), appPanelRailOrder);
   const hiddenApps = appVisibility.some((entry) => entry.hidden);
   const directory = normalizeContextPanelDirectoryKey(useEffectiveDirectory() ?? '');
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
@@ -188,7 +189,7 @@ export const ContextPanelRail: React.FC = () => {
   const panelState = useUIStore((state) => state.contextPanelByDirectory[directory]);
   const railOrder = useUIStore((state) => state.contextRailOrder);
   const railHidden = useUIStore((state) => state.contextRailHidden);
-  const { openContextSurface, openContextRailPanel, closeContextRailPanel, setContextRailPanelHidden, setContextRailOrder } = useUIStore.getState();
+  const { openContextSurface, openContextRailPanel, closeContextRailPanel, setContextRailPanelHidden, setContextRailOrder, setAppPanelRailOrder } = useUIStore.getState();
 
   const { git, github } = useRuntimeAPIs();
   const isGitRepo = useIsGitRepo(directory || null);
@@ -220,11 +221,19 @@ export const ContextPanelRail: React.FC = () => {
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
   );
-  // Built-ins and panels each sort among themselves. Ids that are not on the
-  // rail now keep their place, so a panel comes back where it was.
+  // Built-ins, Pi panels and standalone apps sort within their own groups.
+  // Ids that are not on the rail keep their place, so a panel returns where it was.
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     const [from, to] = [String(active.id), String(over?.id ?? '')];
-    if (!to || isRailPanelId(from) !== isRailPanelId(to)) return;
+    if (!to) return;
+    if (isAppPanelRailId(from) || isAppPanelRailId(to)) {
+      if (!isAppPanelRailId(from) || !isAppPanelRailId(to)) return;
+      const appIds = visibleApps.map(({ panel }) => appPanelRailId(panel));
+      const next = reorderAppPanels(useUIStore.getState().appPanelRailOrder, appIds, from, to);
+      if (next) setAppPanelRailOrder(next);
+      return;
+    }
+    if (isRailPanelId(from) !== isRailPanelId(to)) return;
     const order = useUIStore.getState().contextRailOrder;
     const group: string[] = (isRailPanelId(from) ? rail.map((panel) => panel.railId) : sortContextSurfaces(order).map((surface) => surface.id));
     const next = reorderRailGroup(order, group, from, to);
@@ -295,12 +304,14 @@ export const ContextPanelRail: React.FC = () => {
           {buttons.slice(0, surfaceCount)}
         </SortableContext>
         {visibleApps.length > 0 || hiddenApps ? <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" /> : null}
-        {visibleApps.map(({ panel }) => (
-          <RailButton key={appPanelRailId(panel)} id={appPanelRailId(panel)} icon={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'}
-            label={panel.title} description={panel.appId} active={selectedApp?.appId === panel.appId && selectedApp.id === panel.id}
-            number={null} sortable={false} onSelect={() => selectAppPanel(panel)}
-            menu={<ContextMenuItem onClick={() => setAppPanelHidden(panel, true)}><Icon name="eye-off" className="mr-2 size-3.5" />Hide from rail</ContextMenuItem>} />
-        ))}
+        <SortableContext items={visibleApps.map(({ panel }) => appPanelRailId(panel))} strategy={verticalListSortingStrategy}>
+          {visibleApps.map(({ panel }) => (
+            <RailButton key={appPanelRailId(panel)} id={appPanelRailId(panel)} icon={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'}
+              label={panel.title} description={panel.appId} active={selectedApp?.appId === panel.appId && selectedApp.id === panel.id}
+              number={null} onSelect={() => selectAppPanel(panel)}
+              menu={<ContextMenuItem onClick={() => setAppPanelHidden(panel, true)}><Icon name="eye-off" className="mr-2 size-3.5" />Hide from rail</ContextMenuItem>} />
+          ))}
+        </SortableContext>
         {hiddenApps || appDirectoryOpen ? (
           <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={appDirectoryOpen}
             number={null} sortable={false} onSelect={openAppPanelDirectory} />

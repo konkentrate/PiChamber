@@ -8,7 +8,7 @@
 
 ## Standalone PiChamber apps
 
-Standalone apps are separate from Pi session extensions and do not require a live Pi session. `components/apps/appState.ts` owns the authenticated catalog, enablement view, app-panel selection, runtime-switch reset and local hidden-panel preference. Desktop panels use `SelectedAppPanel` beside the shared context panel and a separate, non-sortable group on `ContextPanelRail`; app items do not consume numbered built-in/session-panel shortcuts. `Extensions` restores hidden app panels without disabling the app.
+Standalone apps are separate from Pi session extensions and do not require a live Pi session. `components/apps/appState.ts` owns the authenticated catalog, enablement view, app-panel selection, runtime-switch reset and local hidden-panel preference. Desktop panels use `SelectedAppPanel` beside the shared context panel and a separate sortable group on `ContextPanelRail`; app items do not consume numbered built-in/session-panel shortcuts. Their order is saved independently from Pi surfaces in `useUIStore.appPanelRailOrder`, and missing/hidden panels keep their saved slots. `Extensions` restores hidden app panels without disabling the app.
 
 `AppPanel` mounts native-block and HTML panels lazily, inside an error boundary. HTML uses a nested offline sandbox; it receives only the declared app-scoped data/actions bridge, not Pi extension command dispatch. Server registration and security limits are documented in `packages/web/server/lib/apps/DOCUMENTATION.md`.
 

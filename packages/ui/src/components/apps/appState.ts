@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { useUIStore } from '@/stores/useUIStore';
+import { reorderRailGroup } from '@/lib/surfaces/panels';
 import { subscribeRuntimeEndpointChanged, subscribeRuntimeEndpointWillChange } from '@/lib/runtime-switch';
 
 export interface AppPanelRef { appId: string; id: string; title: string; icon?: string }
@@ -71,6 +72,26 @@ export const selectAppPanel = (selected: AppPanelRef | null) => useAppState.setS
 export const openAppPanelDirectory = () => useAppState.setState({ selected: null, directoryOpen: true });
 
 export const appPanelRailId = (panel: Pick<AppPanelRef, 'appId' | 'id'>) => `app:${panel.appId}/${panel.id}`;
+export const isAppPanelRailId = (railId: string): boolean => railId.startsWith('app:');
+
+export const sortAppPanelsByRailOrder = <T extends { panel: AppPanelRef }>(
+  entries: readonly T[],
+  order: readonly string[],
+): T[] => {
+  const rank = new Map<string, number>();
+  order.forEach((id, index) => { if (!rank.has(id)) rank.set(id, index); });
+  return entries
+    .map((entry, index) => ({ entry, index, rank: rank.get(appPanelRailId(entry.panel)) ?? Number.POSITIVE_INFINITY }))
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map(({ entry }) => entry);
+};
+
+export const reorderAppPanels = (
+  order: readonly string[],
+  visibleIds: readonly string[],
+  activeId: string,
+  overId: string,
+): string[] | null => reorderRailGroup(order, visibleIds, activeId, overId);
 
 export const setAppPanelHidden = (panel: AppPanelRef, hidden: boolean) => {
   const railId = appPanelRailId(panel);

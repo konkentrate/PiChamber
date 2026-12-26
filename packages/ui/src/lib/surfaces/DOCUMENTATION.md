@@ -97,6 +97,8 @@ item on the rail. Panels follow the built-ins after a divider, in the saved rail
 order (one order for native and extension panels), and take the next digits.
 Dragging reorders within its group only and fills the group's own slots in
 the saved order (`reorderRailGroup`), so an absent panel keeps its place.
+Standalone app panels form a separate sortable group with an independent
+`useUIStore.appPanelRailOrder`; hidden or unavailable apps keep their saved slots.
 The rail item shows the panel's `count` as its badge, or its `attention` as
 a warning or error dot instead.
 

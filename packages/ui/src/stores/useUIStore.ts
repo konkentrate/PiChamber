@@ -67,6 +67,8 @@ interface UIValues {
   hasManuallyResizedLeftSidebar: boolean;
   contextPanelByDirectory: Record<string, ContextPanelDirectoryState>;
   contextRailOrder: string[];
+  /** Standalone app panels on the rail, independently ordered from Pi panels. */
+  appPanelRailOrder: string[];
   /** Panel rail ids the user hid from the rail; the Extensions panel still lists them. */
   contextRailHidden: string[];
   contextEditorTreeVisible: boolean;
@@ -185,6 +187,7 @@ const createInitialValues = (): UIValues => ({
   hasManuallyResizedLeftSidebar: false,
   contextPanelByDirectory: {},
   contextRailOrder: [],
+  appPanelRailOrder: [],
   contextRailHidden: [],
   contextEditorTreeVisible: true,
   contextEditorTreeWidth: 240,
@@ -271,6 +274,7 @@ const PERSISTED_VALUES = [
   'browserRoutePreference',
   'chatLinkTarget',
   'contextRailOrder',
+  'appPanelRailOrder',
   'contextRailHidden',
   'contextEditorTreeVisible',
   'contextEditorTreeWidth',
@@ -377,6 +381,7 @@ interface UIActions {
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setContextRailOrder: (order: string[]) => void;
+  setAppPanelRailOrder: (order: string[]) => void;
   setContextRailPanelHidden: (railId: string, hidden: boolean) => void;
   toggleContextEditorTree: () => void;
   setContextEditorTreeWidth: (width: number) => void;
@@ -555,6 +560,7 @@ const migrate = (persisted: unknown, version: number): unknown => {
     contextRailOrder: railIds(state.contextRailOrder)
       .filter((id) => !RETIRED_RAIL_IDS.includes(id))
       .map((id) => (id === LEGACY_AGENTS_MODE ? AGENTS_PANEL_RAIL_ID : id)),
+    appPanelRailOrder: railIds(state.appPanelRailOrder),
     contextRailHidden: railIds(state.contextRailHidden).slice(-MAX_HIDDEN_RAIL_PANELS),
     githubSelectedRepoByDirectory: clampGitHubSelectionRoots(
       sanitizeGitHubSelectionByDirectory(state.githubSelectedRepoByDirectory),
@@ -615,6 +621,8 @@ const createUIStore = (
     setSidebarWidth: (width) => set({ sidebarWidth: width, hasManuallyResizedLeftSidebar: true }),
 
     setContextRailOrder: (order) => set({ contextRailOrder: [...new Set(order.filter(isFilledText))] }),
+
+    setAppPanelRailOrder: (order) => set({ appPanelRailOrder: [...new Set(order.filter(isFilledText))] }),
 
     setContextRailPanelHidden: (railId, hidden) => {
       const { closeContextRailPanel, contextPanelByDirectory, contextRailHidden } = get();
@@ -911,7 +919,7 @@ export const useUIStore = create<UIStore>()(
     persist((set, get) => createUIStore(set, get), {
       name: 'ui-store',
       storage: createDeferredSafeJSONStorage(),
-      version: 22,
+      version: 23,
       migrate,
       // A saved size that matches the server's settings goes through no setter,
       // so the page has to be drawn with it here.

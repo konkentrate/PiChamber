@@ -1,12 +1,34 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { useUIStore } from '@/stores/useUIStore';
-import { hasHiddenAppPanels, selectAppPanel, setAppPanelHidden, useAppState } from './appState';
+import { appPanelRailId, hasHiddenAppPanels, reorderAppPanels, selectAppPanel, setAppPanelHidden, sortAppPanelsByRailOrder, useAppState } from './appState';
 
 const panel = { appId: 'demo', id: 'blocks', title: 'Blocks' };
 
+describe('standalone app rail ordering', () => {
+  const entries = ['first', 'second', 'third'].map((id) => ({ panel: { appId: 'demo', id, title: id } }));
+
+  test('saved app ids reorder while unlisted panels keep catalog order', () => {
+    const ordered = sortAppPanelsByRailOrder(entries, [appPanelRailId(entries[2].panel), appPanelRailId(entries[0].panel)]);
+    expect(ordered.map(({ panel }) => panel.id)).toEqual(['third', 'first', 'second']);
+  });
+
+  test('reorders only visible app ids and keeps unrelated and absent rail ids in place', () => {
+    const appIds = entries.slice(0, 2).map(({ panel }) => appPanelRailId(panel));
+    const current = ['git', appIds[0], 'app:demo/absent', 'plugin:subagents/agents', appIds[1]];
+    expect(reorderAppPanels(current, appIds, appIds[1], appIds[0])).toEqual([
+      'git', appIds[1], 'app:demo/absent', 'plugin:subagents/agents', appIds[0],
+    ]);
+  });
+
+  test('the saved app order removes empty and duplicate ids', () => {
+    useUIStore.getState().setAppPanelRailOrder(['app:demo/first', '', 'app:demo/first']);
+    expect(useUIStore.getState().appPanelRailOrder).toEqual(['app:demo/first']);
+  });
+});
+
 describe('standalone app rail visibility', () => {
   beforeEach(() => {
-    useUIStore.setState({ contextRailHidden: ['ext:blocks'], contextPanelByDirectory: {} });
+    useUIStore.setState({ contextRailHidden: ['ext:blocks'], contextPanelByDirectory: {}, appPanelRailOrder: [] });
     useAppState.setState({
       catalog: { apps: [{ id: 'demo', title: 'Demo', enabled: true, panels: [panel] }], unavailable: [] },
       selected: null,
