@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 const ID = /^[a-z][a-z0-9-]{0,47}$/;
 const TEXT_LIMIT = 256 * 1024;
 const MANIFEST_LIMIT = 16 * 1024;
+const MAX_APPS = 40;
 const nonKey = new Set(['constructor', 'prototype']);
 export const validAppId = (id) => typeof id === 'string' && ID.test(id) && !nonKey.has(id);
 const label = (value, max = 80) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -37,11 +38,13 @@ const readCatalog = async (rootDir) => {
   if (!rootDir) return { apps: new Map(), unavailable: [] };
   if (!path.isAbsolute(rootDir)) throw new AppError(503, 'The apps directory must be absolute.');
   const root = await realpath(rootDir);
-  const entries = await readdir(root, { withFileTypes: true });
+  const entries = (await readdir(root, { withFileTypes: true }))
+    .filter((entry) => validAppId(entry.name) && entry.isDirectory())
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (entries.length > MAX_APPS) throw new AppError(503, 'The apps directory contains too many apps.');
   const apps = new Map();
   const unavailable = [];
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!validAppId(entry.name) || !entry.isDirectory()) continue;
+  for (const entry of entries) {
     try {
       const directory = path.join(root, entry.name);
       if (await realpath(directory) !== directory) throw new Error('Invalid directory');
@@ -93,7 +96,7 @@ export const createAppRegistry = ({ directory, enablement }) => {
     async list() {
       const { apps, unavailable } = await getCatalog();
       const enabled = await enablement.read();
-      return { apps: [...apps.values()].map(({ metadata }) => ({ ...metadata, enabled: enabled.has(metadata.id) })), unavailable };
+      return validatedJson({ apps: [...apps.values()].map(({ metadata }) => ({ ...metadata, enabled: enabled.has(metadata.id) })), unavailable });
     },
     async setEnabled(appId, enabled) {
       const { apps } = await getCatalog();

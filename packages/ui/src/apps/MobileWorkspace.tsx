@@ -151,7 +151,7 @@ export const MobileWorkspace = React.memo(function MobileWorkspace({ open, tab, 
 
   return (
     <div className="min-h-0 flex-1 overflow-hidden bg-sidebar">
-      {open && appSelected ? <MobileWorkspaceAppPanel /> : null}
+      {open && appSelected ? <ErrorBoundary><MobileWorkspaceAppPanel /></ErrorBoundary> : null}
       {visited.map((id) => (
         <div key={id} className={cn('h-full', appSelected || tab !== id ? 'hidden' : '')}>
           <ErrorBoundary>

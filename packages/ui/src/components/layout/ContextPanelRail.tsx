@@ -103,8 +103,8 @@ const RailButton: React.FC<{
       <TooltipTrigger asChild>
         <button
           type="button"
-          {...attributes}
-          {...listeners}
+          {...(sortable ? attributes : {})}
+          {...(sortable ? listeners : {})}
           onClick={onSelect}
           aria-label={count > 0 ? `${label}, ${countLabel ?? count}` : label}
           aria-pressed={active}

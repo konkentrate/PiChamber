@@ -39,13 +39,29 @@ describe('standalone app routes', () => {
     expect((await fetch(`${base}/api/apps/demo/enabled`, { method: 'PUT', body: 'enabled=true' })).status).toBe(415);
   });
 
-  it('rejects action and settings bodies above the bounded app request size', async () => {
-    const response = await fetch(`${base}/api/apps/demo/enabled`, {
+  it('bounds the catalog before an oversized configured directory can return partial results', async () => {
+    await Promise.all(Array.from({ length: 40 }, (_, index) => mkdir(path.join(directory, `extra-${index}`))));
+    const response = await call();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: 'The apps directory contains too many apps.' });
+  });
+
+  it('returns JSON errors for malformed and oversized app requests', async () => {
+    const malformed = await fetch(`${base}/api/apps/demo/enabled`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{',
+    });
+    expect(malformed.status).toBe(400);
+    expect(malformed.headers.get('content-type')).toContain('application/json');
+    expect(await malformed.json()).toMatchObject({ error: 'The app request is not valid JSON.' });
+
+    const oversized = await fetch(`${base}/api/apps/demo/enabled`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: true, padding: 'x'.repeat(300 * 1024) }),
     });
-    expect(response.status).toBe(413);
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers.get('content-type')).toContain('application/json');
+    expect(await oversized.json()).toMatchObject({ error: 'The app request exceeds the 256 KiB limit.' });
     expect((await call()).status).toBe(200);
   });
   it('lists the manifest by default, gates disabled panels, and renders both when enabled', async () => {

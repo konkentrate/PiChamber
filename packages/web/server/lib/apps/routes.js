@@ -23,7 +23,17 @@ export const registerAppRoutes = (app, { express, requireAuth, dataDir, director
     }
   };
   const authenticate = requireAuth ?? ((_req, _res, next) => next());
-  const parseAppJson = express.json({ limit: '256kb' });
+  const parseJson = express.json({ limit: '256kb' });
+  const parseAppJson = (req, res, next) => parseJson(req, res, (error) => {
+    if (!error) return next();
+    const status = [413, 415].includes(error.status) ? error.status : 400;
+    const message = status === 413
+      ? 'The app request exceeds the 256 KiB limit.'
+      : status === 415
+        ? 'The app request uses an unsupported content encoding.'
+        : 'The app request is not valid JSON.';
+    res.set('Cache-Control', 'no-store').status(status).json({ error: message });
+  });
   app.get('/api/apps', authenticate, route(() => registry.list()));
   app.put('/api/apps/:appId/enabled', authenticate, parseAppJson, route(async ({ params, body }) => {
     await registry.setEnabled(params.appId, body?.enabled);
