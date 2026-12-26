@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { getPiSessionStore } from '@/apps/pi-session-store';
+import { hasHiddenAppPanels, selectAppPanel } from '@/components/apps/appState';
 import { hasBlockingChatOverlay } from '@/components/chat/chatContainerNavigation';
 import { focusChatInput } from '@/components/chat/composer/editor/dom';
 import { selectRailPanels, showingRailPanel } from '@/components/extensions/railPanels';
@@ -64,11 +65,13 @@ const switchRailPanel = (position: number): boolean => {
     railOrder: ui.contextRailOrder,
     tabs: panel?.tabs ?? [],
     githubScope: toGitHubRailScopeState(useGitHubScopeStore.getState().entriesByDirectory[directory]),
-    hasExtensionContent: Boolean(session?.extensionWidgets.size) || overflow.length > 0,
+    hasExtensionContent: Boolean(session?.extensionWidgets.size) || overflow.length > 0 || hasHiddenAppPanels(ui.contextRailHidden),
     panels: rail,
   })[position - 1];
-  if (item?.kind === 'panel') ui.openContextRailPanel(directory, item.panel.railId, item.panel.label);
-  else if (item) ui.openContextSurface(directory, item.surface.mode);
+  if (!item) return false;
+  selectAppPanel(null);
+  if (item.kind === 'panel') ui.openContextRailPanel(directory, item.panel.railId, item.panel.label);
+  else ui.openContextSurface(directory, item.surface.mode);
   return item !== undefined;
 };
 

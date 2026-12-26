@@ -32,6 +32,35 @@ const innerOf = (doc: string): string => {
   return match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 };
 
+test('standalone app frames are offline and expose only a scoped JSON action bridge', async () => {
+  const payload = { count: 1, text: '</script><script>unexpected()</script>' };
+  const doc = buildVisualDocument({ html: '<p>App</p>', theme, allowNetwork: false, app: { data: payload } });
+  expect(doc).toContain(`content="${visualContentSecurityPolicy(false)}"`);
+  expect(doc).toContain('e.source===parent');
+  const inner = innerOf(doc);
+  expect(inner).not.toContain('window.pichamber=');
+  expect(inner).not.toContain('unexpected()</script>');
+  const script = [...inner.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .find((match) => match[1].includes('window.pichamberApp'))?.[1];
+  if (!script) throw new Error('Missing app bridge');
+  const sent: Record<string, unknown>[] = [];
+  const parent = { postMessage: (message: Record<string, unknown>) => sent.push(message) };
+  let deliver: (source: unknown, value: unknown) => void = () => {};
+  const scope = {} as { pichamberApp: { data: unknown; invoke: (action: string, input: unknown) => Promise<unknown> } };
+  new Function('window', 'parent', 'addEventListener', script)(scope, parent,
+    (_name: string, listener: (event: unknown) => void) => {
+      deliver = (source, value) => listener({ source, data: value });
+    });
+  expect(scope.pichamberApp.data).toEqual(payload);
+  expect(sent[0]).toMatchObject({ type: 'app-ready' });
+  deliver({}, { type: 'app-data', data: null, __pichamberVisual: true });
+  expect(scope.pichamberApp.data).toEqual(payload);
+  const action = scope.pichamberApp.invoke('increment', 1);
+  expect(sent[1]).toMatchObject({ type: 'app-action', id: 1, action: 'increment', input: 1 });
+  deliver(parent, { type: 'app-result', id: 1, ok: true, data: { count: 2 }, __pichamberVisual: true });
+  expect(await action).toEqual({ count: 2 });
+});
+
 describe('an extension page', () => {
   const build = (data: unknown, item: string | null = null) => buildVisualDocument({ html: '<p>Board</p>', theme, allowNetwork: false, extension: { data, item } });
 

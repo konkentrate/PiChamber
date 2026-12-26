@@ -3,8 +3,10 @@ import { FakePi } from '@/sync/__tests__/fake-pi';
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { useConfigStore } from '@/stores/useConfigStore';
+import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { useAppState } from '@/components/apps/appState';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
 mock.module('@/components/chat/ChatContainer', () => ({ ChatContainer: () => null }));
@@ -62,6 +64,21 @@ test.each([
   await settle(() => useSessionUIStore.setState({ newSessionDraft: { open: true } as never }));
   expect(gauge()).toBeUndefined();
   await settle(() => useSessionUIStore.setState({ newSessionDraft: { open: false } as never }));
+});
+
+test('standalone app rail entries remain interactive without a selected directory', async () => {
+  useSessionUIStore.setState({ currentSessionId: null });
+  useDirectoryStore.setState({ currentDirectory: '' });
+  await open(<ContextPanelRail />);
+  await settle(() => useAppState.setState({
+    catalog: { apps: [{ id: 'demo', title: 'App API demo', enabled: true, panels: [{ id: 'blocks', title: 'Counter · blocks' }] }], unavailable: [] },
+    error: false,
+  } as never));
+  const button = page.container.querySelector('[aria-label="Counter · blocks"]');
+  expect(button).not.toBeNull();
+  expect(button?.getAttribute('aria-disabled')).not.toBe('true');
+  await page.click('Counter · blocks');
+  expect(useAppState.getState().selected).toMatchObject({ appId: 'demo', id: 'blocks' });
 });
 
 test('the Context panel measures tool calls at their full length and opens a message as JSON', async () => {

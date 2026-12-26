@@ -98,6 +98,7 @@
     "plugins",
     "public",
     "pichamber.d.ts",
+    "app.d.ts",
     "package.json",
     "README.md",
     "LICENSE",

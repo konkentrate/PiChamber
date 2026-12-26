@@ -46,6 +46,7 @@ export function PageFrame({
   style,
   onHeight,
   onPageMessage,
+  allowLinks = true,
 }: {
   title: string;
   srcDoc: string;
@@ -53,6 +54,7 @@ export function PageFrame({
   style?: React.CSSProperties;
   onHeight?: (height: number) => void;
   onPageMessage?: (data: Record<string, unknown>, frame: HTMLIFrameElement) => void;
+  allowLinks?: boolean;
 }) {
   const frameRef = React.useRef<HTMLIFrameElement | null>(null);
   const onHeightRef = React.useRef(onHeight);
@@ -72,6 +74,7 @@ export function PageFrame({
         return;
       }
       if (data.type === 'open' && typeof data.url === 'string') {
+        if (!allowLinks) return;
         // Only right after a click in this frame (its outer document says
         // so: a click elsewhere in the app does not count), and at most
         // once a second: the page cannot open windows on its own.
@@ -90,7 +93,7 @@ export function PageFrame({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
+  }, [allowLinks]);
 
   // The frame's own colour scheme matches the theme's, which the page also
   // declares: Chrome paints an opaque canvas behind a frame whose scheme

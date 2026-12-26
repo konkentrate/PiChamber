@@ -25,6 +25,7 @@ import { combineDaemonReadyHooks, createPluginDaemonSync } from './lib/plugins/d
 import { createPiSettingsStore } from './lib/pi/settings-store.js';
 import { titleSettingsFrom } from './lib/pi/title-generation.js';
 import { registerPluginRoutes } from './lib/plugins/routes.js';
+import { registerAppRoutes } from './lib/apps/routes.js';
 import { createFeaturedSource, DEFAULT_FEATURED_URL } from './lib/marketplace/featured.js';
 import { createNpmRegistry } from './lib/marketplace/npm-registry.js';
 import { registerMarketplaceRoutes } from './lib/marketplace/routes.js';
@@ -304,6 +305,13 @@ export async function startWebUiServer(options = {}) {
     liveRevocation,
     addresses,
     serverLabel: os.hostname() || 'PiChamber',
+  });
+  // Register before the broad API body parser so app mutations keep their 256 KiB cap.
+  registerAppRoutes(app, {
+    express,
+    requireAuth: requireApiAuth,
+    dataDir: PICHAMBER_DATA_DIR,
+    directory: process.env.PICHAMBER_APPS_DIR?.trim(),
   });
   // Each route below still enforces its own narrower limit.
   app.use('/api', requireApiAuth, express.json({ limit: '50mb' }), express.urlencoded({ extended: true, limit: '50mb' }));

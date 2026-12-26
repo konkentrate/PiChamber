@@ -9,6 +9,8 @@ import { FilesView, GitView, IssuesSurface, PullRequestsSurface } from '@/lib/la
 import { CONTEXT_SURFACES } from '@/lib/surfaces/registry';
 import { cn } from '@/lib/utils';
 import { MobileSurfaceHeader } from './MobileSurfaceHeader';
+import { MobileAppTabs, MobileWorkspaceAppPanel } from '@/components/apps/AppSurfaces';
+import { useAppState } from '@/components/apps/appState';
 import type { MobileWorkspaceTab, MobileWorkspaceTabDef } from './mobileWorkspaceTabs';
 
 /** The drawer's top row. On a tablet with room for a side panel the header has the tabs instead. */
@@ -17,7 +19,9 @@ export const MobileWorkspaceTabStrip: React.FC<{
   tab: MobileWorkspaceTab;
   onTabChange: (tab: MobileWorkspaceTab) => void;
   onClose: () => void;
-}> = ({ tabs, tab, onTabChange, onClose }) => {
+  appActive?: boolean;
+  onSelectApp?: (wasActive: boolean) => void;
+}> = ({ tabs, tab, onTabChange, onClose, appActive = false, onSelectApp }) => {
   const selectionLayoutId = `mobile-workspace-tab-${React.useId()}`;
   const reducedMotion = prefersReducedMotion();
   const transition = reducedMotion
@@ -28,7 +32,7 @@ export const MobileWorkspaceTabStrip: React.FC<{
     <div className="flex h-[var(--oc-header-height,56px)] shrink-0 items-center gap-1 px-2">
       <div className="flex min-w-0 flex-1 items-center gap-0.5 py-1 overflow-x-auto overflow-y-hidden scrollbar-none" role="tablist" aria-label="Workspace" data-no-drawer-swipe="true">
         {tabs.map((item) => {
-          const isActive = tab === item.id;
+          const isActive = !appActive && tab === item.id;
           return (
             <motion.button
               key={item.id}
@@ -73,6 +77,7 @@ export const MobileWorkspaceTabStrip: React.FC<{
             </motion.button>
           );
         })}
+        <MobileAppTabs onSelect={onSelectApp} />
       </div>
       <button
         type="button"
@@ -119,7 +124,8 @@ export const MobileWorkspace = React.memo(function MobileWorkspace({ open, tab, 
   changesDiff: { path: string; staged: boolean } | null;
 }) {
   const [visited, setVisited] = React.useState<readonly MobileWorkspaceTab[]>([]);
-  if (open && !visited.includes(tab)) setVisited([...visited, tab]);
+  const appSelected = useAppState((state) => state.selected !== null || state.directoryOpen);
+  if (open && !appSelected && !visited.includes(tab)) setVisited([...visited, tab]);
 
   const renderPane = (id: MobileWorkspaceTab) => {
     const visible = open && tab === id;
@@ -145,8 +151,9 @@ export const MobileWorkspace = React.memo(function MobileWorkspace({ open, tab, 
 
   return (
     <div className="min-h-0 flex-1 overflow-hidden bg-sidebar">
+      {open && appSelected ? <ErrorBoundary><MobileWorkspaceAppPanel /></ErrorBoundary> : null}
       {visited.map((id) => (
-        <div key={id} className={cn('h-full', tab !== id && 'hidden')}>
+        <div key={id} className={cn('h-full', appSelected || tab !== id ? 'hidden' : '')}>
           <ErrorBoundary>
             <React.Suspense fallback={null}>{renderPane(id)}</React.Suspense>
           </ErrorBoundary>
