@@ -8,8 +8,6 @@ Set `PICHAMBER_APPS_DIR` on the PiChamber **server** to an absolute, operator-co
 
 For a working example, point the variable at the absolute path to `fixtures/app-directory` beside this document. The counter demo declares separate block and HTML panels sharing one action. Its state is in memory and resets when the server restarts. It is not automatically registered, even in development.
 
-`prototypes/` contains the opt-in Scheduler migration prototype, which is not auto-registered. It is a read-only view over the legacy schedule file and does not execute or edit work; it still needs a durable background runner, safe Pi execution/approval handling, and restart recovery before cutover.
-
 The `fixtures/app-directory/provider-usage/` example is a regular, opt-in PiChamber app (not a Pi extension) and is not auto-registered. It reads OpenCode Go/ChatGPT Codex usage server-side and aggregates local Pi token and call totals by provider and top models, with plan reset countdowns, monthly estimates, and stale last-good values on refresh failure. Treat it as trusted code because it reads the Pi agent auth file and session metadata, although its panel never receives credentials. It refreshes when opened and on manual refresh; V1 does not push app data or provide dynamic rail badges. Test it only against temporary data. Do not point a development server at production data or disable legacy extensions as part of testing.
 
 `@pi-chamber/web/app` provides types for the manifest, default server export, blocks, and frame bridge. No runtime import is required. Manifest example:
