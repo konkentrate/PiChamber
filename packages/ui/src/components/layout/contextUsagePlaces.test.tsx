@@ -102,3 +102,24 @@ test('the Context panel measures tool calls at their full length and opens a mes
   await page.click('text + bash');
   expect(page.text()).toContain('"cacheRead": 3000');
 });
+
+test('a lone app panel follows the pointer during a drag without changing its category order', async () => {
+  useSessionUIStore.setState({ currentSessionId: null });
+  useDirectoryStore.setState({ currentDirectory: '' });
+  useUIStore.setState({ appPanelRailOrder: [] });
+  await open(<ContextPanelRail />);
+  await settle(() => useAppState.setState({
+    catalog: { apps: [{ id: 'demo', title: 'App API demo', enabled: true, panels: [{ id: 'blocks', title: 'Counter · blocks' }] }], unavailable: [] },
+    error: false,
+  } as never));
+  const button = page.container.querySelector('[aria-label="Counter · blocks"]');
+  expect(button).not.toBeNull();
+  await page.fire(button!, 'mousedown', { button: 0, buttons: 1, clientX: 20, clientY: 20 });
+  await page.fire(button!, 'mousemove', { buttons: 1, clientX: 20, clientY: 40 });
+  await settle(0);
+  expect(page.container.querySelector('.shadow-md')).not.toBeNull();
+  await page.fire(button!, 'mouseup', { button: 0, buttons: 0, clientX: 20, clientY: 40 });
+  await settle(0);
+  expect(page.container.querySelector('.shadow-md')).toBeNull();
+  expect(useUIStore.getState().appPanelRailOrder).toEqual([]);
+});
