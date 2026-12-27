@@ -3,7 +3,14 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 mock.module('@/hooks/useProviderLogo', () => ({
-    useProviderLogo: (providerId: string | null) => ({ src: providerId === 'anthropic' ? '/logos/anthropic.svg' : null, onError: () => {}, hasLogo: providerId === 'anthropic' }),
+    useProviderLogo: (providerId: string | null) => {
+        const logos: Record<string, string> = {
+            anthropic: '/logos/anthropic.svg',
+            'openai-codex': '/logos/openai.svg',
+            gocode: '/logos/gocode.svg',
+        };
+        return { src: providerId ? logos[providerId] ?? null : null, onError: () => {}, hasLogo: Boolean(providerId && logos[providerId]) };
+    },
 }));
 
 // The frame reads the theme from the document; its page is tested with the
@@ -110,6 +117,36 @@ describe('ExtensionBlocks', () => {
         expect(markup).toContain('Needs a newer PiChamber to show &quot;chart&quot;');
         // No row opener given, so the card is not a button.
         expect(markup).not.toContain('<button type="button" aria-label="scout: Working"');
+    });
+
+    test('draws native provider usage cards with brand marks and accessible quota bars', () => {
+        const blocks = parseExtensionBlocks([{
+            component: 'section',
+            props: {
+                title: 'Plan usage',
+                layout: 'cards',
+                blocks: [{
+                    component: 'usage-card',
+                    props: {
+                        title: 'OpenCode Go',
+                        provider: 'gocode',
+                        description: 'Usage limits',
+                        windows: [{ label: 'Rolling 5 hours', percent: 31, resets: '2h 18m', estimate: '14d' }],
+                        details: [{ label: 'Credits', value: '12' }],
+                    },
+                }],
+            },
+        }]);
+        const markup = renderToStaticMarkup(<ExtensionBlocks blocks={blocks} messageId="usage" />);
+        expect(markup).toContain('grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]');
+        expect(markup).toContain('src="/logos/gocode.svg"');
+        expect(markup).toContain('OpenCode Go Rolling 5 hours');
+        expect(markup).toContain('aria-valuenow="31"');
+        expect(markup).toContain('31%');
+        expect(markup).toContain('Resets in 2h 18m');
+        expect(markup).toContain('Estimated pace · 14d');
+        expect(markup).toContain('Credits');
+        expect(markup).toContain('>12</dd>');
     });
 
     test('draws an item\'s tile, number and status icon', () => {

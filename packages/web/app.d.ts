@@ -17,10 +17,40 @@ export interface AppButton {
   input?: AppJson;
 }
 
-/** Blocks share PiChamber's visual vocabulary, not its Pi command actions. */
+/** A provider quota window, with percentages in the 0..100 range. */
+export interface AppUsageWindow {
+  label: string;
+  percent: number;
+  /** Remaining time until reset, without a UI label. */
+  resets?: string;
+  /** Optional usage-rate estimate, without a UI label. */
+  estimate?: string;
+}
+
+/** A compact fact in a provider usage card. */
+export interface AppUsageDetail {
+  label: string;
+  value: string;
+}
+
+/** A first-party provider usage card; the client supplies the native styling and logo. */
+export interface AppUsageCard {
+  component: 'usage-card';
+  props: {
+    title: string;
+    provider?: string;
+    description?: string;
+    message?: string;
+    windows?: AppUsageWindow[];
+    details?: AppUsageDetail[];
+  };
+}
+
+/** Blocks share PiChamber's visual vocabulary, not its Pi command actions. `usage-card` is app-only. */
 export type AppBlock =
   | Exclude<PiChamberBlock, { component: 'section' | 'items' | 'actions' }>
-  | { component: 'section'; props: { title: string; count?: number; collapsed?: boolean; blocks: AppBlock[] } }
+  | AppUsageCard
+  | { component: 'section'; props: { title: string; count?: number; collapsed?: boolean; layout?: 'stack' | 'cards'; blocks: AppBlock[] } }
   | { component: 'items'; props: { layout?: 'list' | 'cards'; items: Array<Omit<PiChamberPanelItem, 'detail'> & { detail?: AppBlock[] }> } };
 
 export type AppView =

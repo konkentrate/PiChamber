@@ -48,6 +48,41 @@ describe('blocks', () => {
     ] as never);
   });
 
+  test('app usage cards parse bounded provider and quota data', () => {
+    expect(parseExtensionBlocks([{
+      component: 'section',
+      props: {
+        title: 'Plan usage',
+        layout: 'cards',
+        blocks: [{
+          component: 'usage-card',
+          props: {
+            title: 'ChatGPT',
+            provider: 'openai-codex',
+            description: 'Plus plan',
+            message: 'Showing last known values.',
+            windows: [
+              { label: 'Rolling 5 hours', percent: 31.4, resets: '2h 18m', estimate: '14d' },
+              { label: 'Weekly', percent: 120 },
+              { label: '', percent: 20 },
+            ],
+            details: [{ label: 'Credits', value: '12' }, { label: 'Missing value' }],
+          },
+        }],
+      },
+    }])).toEqual([{
+      component: 'section', title: 'Plan usage', layout: 'cards', blocks: [{
+        component: 'usage-card', title: 'ChatGPT', provider: 'openai-codex', description: 'Plus plan',
+        message: 'Showing last known values.',
+        windows: [
+          { label: 'Rolling 5 hours', percent: 31.4, resets: '2h 18m', estimate: '14d' },
+          { label: 'Weekly', percent: 100 },
+        ],
+        details: [{ label: 'Credits', value: '12' }],
+      }],
+    }] as never);
+  });
+
   test('a body stops at 200 blocks, 500 items and four levels', () => {
     expect(parseExtensionBlocks(Array.from({ length: 200 + 50 }, () => markdown()))).toHaveLength(200);
     const rows = (prefix: string) => items(Array.from({ length: 200 }, (_, index) => ({ id: `${prefix}${index}`, title: 'Run' })));

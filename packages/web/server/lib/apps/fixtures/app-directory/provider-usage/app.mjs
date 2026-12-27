@@ -309,21 +309,19 @@ export function createProviderUsageApp(options = {}) {
     panels: { usage: { read: async () => {
       const data = await refresh(false);
       const planBlocks = data.plans.map((plan) => ({
-        component: 'section',
+        component: 'usage-card',
         props: {
           title: plan.name,
-          blocks: [
-            ...(plan.error || plan.note ? [{ component: 'markdown', props: { body: `${plan.error ?? plan.note}${plan.stale ? ' · Showing last known values.' : ''}` } }] : []),
-            ...(plan.plan ? [{ component: 'kv', props: { rows: [{ label: 'Plan', value: plan.plan }] } }] : []),
-            ...(plan.windows ?? []).flatMap((window) => [
-              { component: 'progress', props: { label: `${window.label} · ${Math.round(window.percent)}% used`, value: window.percent, max: 100 } },
-              ...(window.countdown || window.eta ? [{ component: 'kv', props: { rows: [
-                ...(window.countdown ? [{ label: 'Resets', value: window.countdown }] : []),
-                ...(window.eta ? [{ label: 'Estimated pace', value: window.eta }] : []),
-              ] } }] : []),
-            ]),
-            ...(plan.credits ? [{ component: 'kv', props: { rows: [{ label: 'Credits', value: plan.credits }] } }] : []),
-          ],
+          provider: plan.name === 'ChatGPT' ? 'openai-codex' : 'gocode',
+          description: plan.plan ? `${plan.plan[0].toUpperCase()}${plan.plan.slice(1)} plan` : 'Usage limits',
+          message: plan.error || plan.note ? `${plan.error ?? plan.note}${plan.stale ? ' · Showing last known values.' : ''}` : undefined,
+          windows: (plan.windows ?? []).map((window) => ({
+            label: window.label,
+            percent: window.percent,
+            resets: window.countdown,
+            estimate: window.eta,
+          })),
+          details: plan.credits ? [{ label: 'Credits', value: String(plan.credits) }] : [],
         },
       }));
       const local = data.local;
@@ -347,7 +345,7 @@ export function createProviderUsageApp(options = {}) {
         ...(local.providers.length > providerItems.length ? [{ component: 'markdown', props: { body: `${local.providers.length - providerItems.length} additional providers not shown.` } }] : []),
       ];
       return { kind: 'blocks', blocks: [
-        ...planBlocks,
+        { component: 'section', props: { title: 'Plan usage', layout: 'cards', blocks: planBlocks } },
         { component: 'section', props: { title: 'Local activity · last 30 days', blocks: localBlocks } },
         { component: 'markdown', props: { body: `Updated ${new Date(data.fetchedAt).toLocaleTimeString()}. Usage data stays on this PiChamber server; provider credentials are never included in panel data.` } },
       ], buttons: [{ label: 'Refresh usage', action: 'refresh', input: { refresh: true } }] };

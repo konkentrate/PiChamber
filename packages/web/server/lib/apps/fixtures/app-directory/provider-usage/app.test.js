@@ -43,9 +43,13 @@ describe('provider usage standalone app', () => {
     const view = await app.panels.usage.read();
     const output = text(view);
     expect(output).toContain('OpenCode Go');
-    expect(output).toContain('Rolling 5h · 31% used');
+    expect(output).toContain('Rolling 5h');
+    expect(output).toContain('"percent":31');
+    expect(output).toContain('"provider":"gocode"');
     expect(output).toContain('ChatGPT');
-    expect(output).toContain('Session 5h · 27% used');
+    expect(output).toContain('Session 5h');
+    expect(output).toContain('"percent":27');
+    expect(output).toContain('"provider":"openai-codex"');
     expect(output).not.toContain(secret);
     expect(output).not.toContain('synthetic-access-token');
     expect(calls).toHaveLength(2);
@@ -95,7 +99,8 @@ describe('provider usage standalone app', () => {
     const now = Date.parse('2025-03-15T12:00:00Z');
     const { app } = await isolated({ 'opencode-go': { key: 'synthetic-key' } }, vi.fn(async () => json({ usage: { monthly: { percent: 50, resetsAt: '2025-04-01T12:00:00Z' } } })), now);
     const output = text(await app.panels.usage.read());
-    expect(output).toContain('Monthly · 50% used');
+    expect(output).toContain('Monthly');
+    expect(output).toContain('"percent":50');
     expect(output).toContain('17d');
     expect(output).toContain('~14d left');
   });
@@ -109,7 +114,8 @@ describe('provider usage standalone app', () => {
     await app.panels.usage.actions.refresh.run({ refresh: true });
     const output = text(await app.panels.usage.read());
     expect(output).toContain('Could not load OpenCode Go usage.');
-    expect(output).toContain('Monthly · 22% used');
+    expect(output).toContain('Monthly');
+    expect(output).toContain('"percent":22');
     expect(output).toContain('Showing last known values.');
     expect(output).not.toContain('private failure');
   });
