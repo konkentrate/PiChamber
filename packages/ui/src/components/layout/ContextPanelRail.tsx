@@ -1,5 +1,5 @@
 import React from 'react';
-import { appPanelRailId, isAppPanelRailId, openAppPanelDirectory, reorderAppPanels, selectAppPanel, setAppPanelHidden, sortAppPanelsByRailOrder, useAppPanelVisibility, useAppState } from '@/components/apps/appState';
+import { APP_PANEL_CONTEXT_KEY, appPanelRailId, isAppPanelRailId, reorderAppPanels, setAppPanelHidden, sortAppPanelsByRailOrder, useAppPanelVisibility } from '@/components/apps/appState';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -178,15 +178,14 @@ const useUnseenWidgets = (sessionId: string | null, showing: boolean): { any: bo
 
 export const ContextPanelRail: React.FC = () => {
   const appVisibility = useAppPanelVisibility();
-  const selectedApp = useAppState((state) => state.selected);
-  const appDirectoryOpen = useAppState((state) => state.directoryOpen);
   const appPanelRailOrder = useUIStore((state) => state.appPanelRailOrder);
   const visibleApps = sortAppPanelsByRailOrder(appVisibility.filter((entry) => !entry.hidden), appPanelRailOrder);
   const hiddenApps = appVisibility.some((entry) => entry.hidden);
   const directory = normalizeContextPanelDirectoryKey(useEffectiveDirectory() ?? '');
+  const panelDirectory = directory || APP_PANEL_CONTEXT_KEY;
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
   const isDraft = useSessionUIStore((state) => Boolean(state.newSessionDraft?.open));
-  const panelState = useUIStore((state) => state.contextPanelByDirectory[directory]);
+  const panelState = useUIStore((state) => state.contextPanelByDirectory[panelDirectory]);
   const railOrder = useUIStore((state) => state.contextRailOrder);
   const railHidden = useUIStore((state) => state.contextRailHidden);
   const { openContextSurface, openContextRailPanel, closeContextRailPanel, setContextRailPanelHidden, setContextRailOrder, setAppPanelRailOrder } = useUIStore.getState();
@@ -307,14 +306,14 @@ export const ContextPanelRail: React.FC = () => {
         <SortableContext items={visibleApps.map(({ panel }) => appPanelRailId(panel))} strategy={verticalListSortingStrategy}>
           {visibleApps.map(({ panel }) => (
             <RailButton key={appPanelRailId(panel)} id={appPanelRailId(panel)} icon={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'}
-              label={panel.title} description={panel.appId} active={selectedApp?.appId === panel.appId && selectedApp.id === panel.id}
-              number={null} onSelect={() => selectAppPanel(panel)}
+              label={panel.title} description={panel.appId} active={activeTab?.mode === 'extension-panel' && activeTab.targetPath === appPanelRailId(panel)}
+              number={null} onSelect={() => openContextRailPanel(panelDirectory, appPanelRailId(panel), panel.title)}
               menu={<ContextMenuItem onClick={() => setAppPanelHidden(panel, true)}><Icon name="eye-off" className="mr-2 size-3.5" />Hide from rail</ContextMenuItem>} />
           ))}
         </SortableContext>
-        {hiddenApps || appDirectoryOpen ? (
-          <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={appDirectoryOpen}
-            number={null} sortable={false} onSelect={openAppPanelDirectory} />
+        {hiddenApps ? (
+          <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={activeTab?.mode === 'extensions'}
+            number={null} sortable={false} onSelect={() => openContextSurface(panelDirectory, 'extensions')} />
         ) : null}
         {rail.length > 0 ? <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" /> : null}
         <SortableContext items={rail.map((panel) => panel.railId)} strategy={verticalListSortingStrategy}>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { SelectedAppPanel } from '@/components/apps/AppSurfaces';
 import { useAppCatalogSync } from '@/components/apps/appState';
 import { ArchiveView } from '@/components/views/ArchiveView';
 import { ChatView } from '@/components/views/ChatView';
@@ -94,7 +93,6 @@ export const MainLayout: React.FC = () => {
                   <ErrorBoundary><ArchiveView /></ErrorBoundary>
                 </main>
                 <ContextPanel />
-                <ErrorBoundary><SelectedAppPanel /></ErrorBoundary>
               </div>
               <ErrorBoundary><ContextPanelRail /></ErrorBoundary>
             </div>

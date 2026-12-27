@@ -4,11 +4,11 @@ import type { ExtensionPanel } from '@/lib/pi/extension-blocks';
 
 /**
  * Panels on the context rail that are not built-in surfaces: live panels a
- * session's extensions declare with `pichamber.panel` (`ext:<id>`) and the
- * panels native plugins ship (`plugin:<pluginId>/<id>`, Sub-agents' Agents).
- * All open in one tab mode, `extension-panel`, with the rail id as the tab's
- * `targetPath`. Pure: the rail and the digit shortcut both build their list
- * here, so a digit opens what the rail shows.
+ * session's extensions declare with `pichamber.panel` (`ext:<id>`), panels
+ * native plugins ship (`plugin:<pluginId>/<id>`), and standalone app panels
+ * (`app:<appId>/<id>`). All open in one tab mode, `extension-panel`, with the
+ * rail id as the tab's `targetPath`. Pure: the rail and the digit shortcut
+ * both build their list here, so a digit opens what the rail shows.
  */
 
 export const EXTENSION_PANEL_MODE = 'extension-panel' as const;
@@ -16,11 +16,12 @@ export const EXTENSION_PANEL_MODE = 'extension-panel' as const;
 /** Extension items the rail shows; the rest are listed in the Extensions panel. */
 export const MAX_EXTENSION_RAIL_ITEMS = 4;
 
-export type RailPanelId = `ext:${string}` | `plugin:${string}`;
+export type RailPanelId = `ext:${string}` | `plugin:${string}` | `app:${string}`;
 
 type RailPanelRef =
   | { kind: 'extension'; panelId: string }
-  | { kind: 'native'; pluginId: string; panelId: string };
+  | { kind: 'native'; pluginId: string; panelId: string }
+  | { kind: 'app'; appId: string; panelId: string };
 
 export const extensionRailId = (panelId: string): RailPanelId => `ext:${panelId}`;
 export const nativeRailId = (pluginId: string, panelId: string): RailPanelId => `plugin:${pluginId}/${panelId}`;
@@ -31,6 +32,12 @@ export const parseRailPanelId = (railId: string | null | undefined): RailPanelRe
   if (railId.startsWith('ext:')) {
     const panelId = railId.slice(4);
     return panelId ? { kind: 'extension', panelId } : null;
+  }
+  if (railId.startsWith('app:')) {
+    const rest = railId.slice(4);
+    const slash = rest.indexOf('/');
+    if (slash <= 0 || slash === rest.length - 1) return null;
+    return { kind: 'app', appId: rest.slice(0, slash), panelId: rest.slice(slash + 1) };
   }
   if (railId.startsWith('plugin:')) {
     const rest = railId.slice(7);

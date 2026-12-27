@@ -21,12 +21,14 @@ const agents = (available: boolean): NativeRailPanel => ({
 const base = { native: [] as NativeRailPanel[], live: [] as ExtensionPanel[], railOrder: [] as string[], hidden: [] as string[], showing: null };
 
 describe('parseRailPanelId', () => {
-  test('names extension and native panels', () => {
+  test('names extension, native and standalone app panels', () => {
     expect(parseRailPanelId('ext:crew')).toEqual({ kind: 'extension', panelId: 'crew' });
     expect(parseRailPanelId('plugin:subagents/agents')).toEqual({ kind: 'native', pluginId: 'subagents', panelId: 'agents' });
+    expect(parseRailPanelId('app:calendar/month')).toEqual({ kind: 'app', appId: 'calendar', panelId: 'month' });
     expect(parseRailPanelId('git')).toBeNull();
     expect(parseRailPanelId('ext:')).toBeNull();
     expect(parseRailPanelId('plugin:subagents/')).toBeNull();
+    expect(parseRailPanelId('app:calendar/')).toBeNull();
   });
 });
 

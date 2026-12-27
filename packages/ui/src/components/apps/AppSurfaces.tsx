@@ -1,6 +1,5 @@
 import React from 'react';
 import { Icon } from '@/components/icon/Icon';
-import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { MobileSurfaceHeader } from '@/apps/MobileSurfaceHeader';
 import { MobileWorkspaceTabButton } from '@/apps/MobileWorkspaceTabButton';
@@ -74,23 +73,5 @@ export function MobileWorkspaceAppPanel() {
       <MobileSurfaceHeader title={title} />
       <AppPanelContent selected={selected} />
     </section>
-  );
-}
-
-export function SelectedAppPanel() {
-  const selected = useAppState((state) => state.selected);
-  const directoryOpen = useAppState((state) => state.directoryOpen);
-  if (!selected && !directoryOpen) return null;
-  const title = selected?.title ?? 'Extensions';
-  return (
-    <aside aria-label={title} className="flex w-[min(42%,34rem)] min-w-0 shrink-0 flex-col border-l border-border bg-background">
-      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-        <h2 className="truncate typography-ui-header font-semibold">{title}</h2>
-        <Button type="button" variant="ghost" size="icon" aria-label="Close app panel" onClick={() => selectAppPanel(null)}>
-          <Icon name="close" className="size-4" aria-hidden="true" />
-        </Button>
-      </header>
-      <AppPanelContent selected={selected} />
-    </aside>
   );
 }

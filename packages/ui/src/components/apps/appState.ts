@@ -6,6 +6,8 @@ import { reorderRailGroup } from '@/lib/surfaces/panels';
 import { subscribeRuntimeEndpointChanged, subscribeRuntimeEndpointWillChange } from '@/lib/runtime-switch';
 
 export interface AppPanelRef { appId: string; id: string; title: string; icon?: string }
+/** Shared-panel key used when a standalone app opens without a project directory. */
+export const APP_PANEL_CONTEXT_KEY = 'pichamber:global-app-panels';
 interface AppEntry {
   id: string;
   title: string;

@@ -6,7 +6,7 @@ import { useConfigStore } from '@/stores/useConfigStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { useAppState } from '@/components/apps/appState';
+import { APP_PANEL_CONTEXT_KEY, useAppState } from '@/components/apps/appState';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
 mock.module('@/components/chat/ChatContainer', () => ({ ChatContainer: () => null }));
@@ -66,7 +66,7 @@ test.each([
   await settle(() => useSessionUIStore.setState({ newSessionDraft: { open: false } as never }));
 });
 
-test('standalone app rail entries remain sortable and interactive without a selected directory', async () => {
+test('standalone app rail entries open in the shared context panel without a selected directory', async () => {
   useSessionUIStore.setState({ currentSessionId: null });
   useDirectoryStore.setState({ currentDirectory: '' });
   useUIStore.setState({ appPanelRailOrder: ['app:demo/page'] });
@@ -85,7 +85,12 @@ test('standalone app rail entries remain sortable and interactive without a sele
   expect(button).not.toBeNull();
   expect(button?.getAttribute('aria-disabled')).not.toBe('true');
   await page.click('Counter · blocks');
-  expect(useAppState.getState().selected).toMatchObject({ appId: 'demo', id: 'blocks' });
+  expect(useAppState.getState().selected).toBeNull();
+  expect(useUIStore.getState().contextPanelByDirectory[APP_PANEL_CONTEXT_KEY]).toMatchObject({
+    isOpen: true,
+    activeTabId: 'extension-panel:app:demo/blocks',
+    tabs: [{ mode: 'extension-panel', targetPath: 'app:demo/blocks', label: 'Counter · blocks' }],
+  });
 });
 
 test('the Context panel measures tool calls at their full length and opens a message as JSON', async () => {
