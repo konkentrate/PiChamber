@@ -70,7 +70,7 @@ export function MobileWorkspaceAppPanel() {
   const title = selected?.title ?? 'Extensions';
   return (
     <section role="tabpanel" aria-label={title} className="flex h-full min-h-0 flex-col bg-background">
-      <MobileSurfaceHeader title={title} />
+      <MobileSurfaceHeader title={title} icon={selected ? resolvePanelIcon(selected.icon) : 'plug-2'} />
       <AppPanelContent selected={selected} />
     </section>
   );

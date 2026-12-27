@@ -166,11 +166,13 @@ export const MobileShell: React.FC<{ onActiveConnectionDeleted: () => void }> = 
   const showUpdate = hasUpdate && !isNativeApp;
   const actions = React.useMemo<MobileAppActions>(() => ({
     openChanges: ({ diffPath, staged } = {}) => {
+      selectAppPanel(null);
       setChangesDiff(diffPath ? { path: diffPath, staged: staged === true } : null);
       setChosenTab('changes');
       setWorkspaceOpen(true);
     },
     openFiles: () => {
+      selectAppPanel(null);
       setChangesDiff(null);
       setChosenTab('files');
       setWorkspaceOpen(true);

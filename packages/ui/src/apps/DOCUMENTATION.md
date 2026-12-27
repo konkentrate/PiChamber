@@ -12,7 +12,7 @@ Standalone apps are separate from Pi session extensions and do not require a liv
 
 `AppPanel` mounts native-block and HTML panels lazily, inside an error boundary. HTML uses a nested offline sandbox; it receives only the declared app-scoped data/actions bridge, not Pi extension command dispatch. Server registration and security limits are documented in `packages/web/server/lib/apps/DOCUMENTATION.md`.
 
-On dedicated mobile, `MobileWorkspace` owns the app surface alongside Changes, Files, Terminal, PRs and Issues. `MobileWorkspaceTabStrip` and `TabletHeader` put app panels in the same horizontally scrollable workspace tab row; selection replaces the active workspace content inline, never in a modal/bottom sheet. Changing back to a built-in workspace tab clears app selection.
+On dedicated mobile, `MobileWorkspace` owns the app surface alongside Changes, Files, Terminal, PRs and Issues. `MobileWorkspaceTabStrip` and `TabletHeader` put app panels in the same horizontally scrollable workspace tab row; selection replaces the active workspace content inline, never in a modal/bottom sheet. App panels use the shared mobile surface header with their panel icon and title, matching the desktop context-panel header. Changing back to a built-in workspace tab or opening Files/Changes through mobile navigation clears app selection, so the requested built-in surface is shown.
 
 In the native apps, `mobileNativeChrome.ts` follows the status bar, foreground and background, and the Android back button, and `nativeKeyboard.ts` moves the app out of the keyboard's way. Each registers its undo steps in an `undoList.ts` list, so a listener whose plugin answers after unmount is still removed.
 

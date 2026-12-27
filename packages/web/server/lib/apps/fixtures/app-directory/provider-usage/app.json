@@ -1,0 +1,6 @@
+{
+  "apiVersion": 1,
+  "id": "provider-usage",
+  "title": "Provider usage",
+  "panels": [{ "id": "usage", "title": "Provider usage", "icon": "bar-chart" }]
+}
