@@ -1,4 +1,5 @@
 import React from 'react';
+import { APP_PANEL_CONTEXT_KEY } from '@/components/apps/appState';
 import { ExtensionsSurface } from '@/components/chat/extension/ExtensionsSurface';
 import { RailPanelTab, RailPanelTabIcon, RailPanelTabTitle } from '@/components/extensions/RailPanelTab';
 import { Icon } from '@/components/icon/Icon';
@@ -95,9 +96,10 @@ const useAreaWidth = (panelRef: React.RefObject<HTMLElement | null>): number | n
 export const ContextPanel: React.FC = () => {
   const directory = useEffectiveDirectory() ?? '';
   const directoryKey = normalizeContextPanelDirectoryKey(directory);
+  const panelKey = directoryKey || APP_PANEL_CONTEXT_KEY;
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
   const isGitRepo = useIsGitRepo(directoryKey || null);
-  const panel = useUIStore((state) => state.contextPanelByDirectory[directoryKey]);
+  const panel = useUIStore((state) => state.contextPanelByDirectory[panelKey]);
   const gitReturn = useUIStore((state) => (state.gitReturnToFile?.directory === directoryKey ? state.gitReturnToFile : null));
   const {
     clearGitReturnToFile, closeContextPanel, closeContextPanelTab, openContextPreview, reorderContextPanelTabs,
@@ -171,9 +173,9 @@ export const ContextPanel: React.FC = () => {
           };
         })}
         activeId={activeTab?.id ?? null}
-        onSelect={(id) => setActiveContextPanelTab(directoryKey, id)}
-        onClose={(id) => closeContextPanelTab(directoryKey, id)}
-        onReorder={(id, overId) => reorderContextPanelTabs(directoryKey, id, overId)}
+        onSelect={(id) => setActiveContextPanelTab(panelKey, id)}
+        onClose={(id) => closeContextPanelTab(panelKey, id)}
+        onReorder={(id, overId) => reorderContextPanelTabs(panelKey, id, overId)}
       />
     );
   } else if (mode === 'terminal' || mode === 'git') {
@@ -208,7 +210,7 @@ export const ContextPanel: React.FC = () => {
             railId={activeTab?.targetPath ?? null}
             sessionId={sessionId}
             directory={directoryKey}
-            onClose={() => closeContextPanelTab(directoryKey, activeTab?.id ?? '')}
+            onClose={() => closeContextPanelTab(panelKey, activeTab?.id ?? '')}
           />
         );
       case 'git':
@@ -219,7 +221,7 @@ export const ContextPanel: React.FC = () => {
                 file={returnFile}
                 onBack={() => {
                   clearGitReturnToFile();
-                  setActiveContextPanelTab(directoryKey, returnFile.id);
+                  setActiveContextPanelTab(panelKey, returnFile.id);
                 }}
               />
             ) : null}
@@ -266,7 +268,7 @@ export const ContextPanel: React.FC = () => {
         if (event.key !== 'Escape' || keepsEscape(event.target, useUIStore.getState().fileEditorKeymap)) return;
         event.preventDefault();
         event.stopPropagation();
-        closeContextPanel(directoryKey);
+        closeContextPanel(panelKey);
       }}
     >
       {/* Painted dividers: a border would take a pixel from the content only while docked. */}
@@ -286,7 +288,7 @@ export const ContextPanel: React.FC = () => {
           onEnd={(next) => {
             follow.current.width = next;
             drawWidth();
-            setContextPanelWidth(directoryKey, next);
+            setContextPanelWidth(panelKey, next);
           }}
         />
       ) : null}
@@ -310,9 +312,9 @@ export const ContextPanel: React.FC = () => {
             <HeaderButton
               icon={isExpanded ? 'fullscreen-exit' : 'fullscreen'}
               label={isExpanded ? 'Collapse panel' : 'Expand panel'}
-              onClick={() => toggleContextPanelExpanded(directoryKey)}
+              onClick={() => toggleContextPanelExpanded(panelKey)}
             />
-            <HeaderButton icon="close" label="Close panel" onClick={() => closeContextPanel(directoryKey)} />
+            <HeaderButton icon="close" label="Close panel" onClick={() => closeContextPanel(panelKey)} />
           </div>
         </header>
         <div className={cn('relative min-h-0 flex-1 overflow-hidden', isResizing && 'pointer-events-none')}>

@@ -2,9 +2,9 @@ import React from 'react';
 import { PanelDirectoryRow, PanelDirectorySection } from '@/components/extensions/PanelDirectory';
 import { Icon } from '@/components/icon/Icon';
 import { resolvePanelIcon } from '@/lib/surfaces/panels';
-import { appPanelRailId, selectAppPanel, setAppPanelHidden, useAppPanelVisibility } from './appState';
+import { appPanelRailId, selectAppPanel, setAppPanelHidden, useAppPanelVisibility, type AppPanelRef } from './appState';
 
-export function AppPanelDirectory() {
+export function AppPanelDirectory({ onOpenPanel = selectAppPanel }: { onOpenPanel?: (panel: AppPanelRef) => void }) {
   const panels = useAppPanelVisibility();
   if (!panels.length) return null;
   return (
@@ -13,7 +13,7 @@ export function AppPanelDirectory() {
         const railId = appPanelRailId(panel);
         return (
           <PanelDirectoryRow key={railId} testId={`extension-panel-row-${railId}`}
-            onOpen={() => selectAppPanel(panel)}
+            onOpen={() => onOpenPanel(panel)}
             action={hidden ? 'Show on rail' : 'Hide from rail'} onAction={() => setAppPanelHidden(panel, !hidden)}
             content={<>
               <Icon name={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'} aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />

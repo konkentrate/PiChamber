@@ -32,16 +32,19 @@ Enabled PiChamber apps contribute a separate group in the desktop rail between
 built-in surfaces and session-backed plugin/extension panels. Every group uses
 the same divider; empty groups add neither a row nor a divider. Apps reuse the
 rail button chrome without joining its sortable or numbered shortcut groups.
-Their open selection lives in `components/apps/appState.ts`, not in a project's
-tabs or the Pi session store. `AppSurfaces.tsx` opens the panel alongside chat,
-or inline from an individual tab after the built-in tabs in the mobile right workspace.
-Settings controls enablement; the app API is independent of Pi extension state.
-Right-click an app icon (press and hold on phones) to hide that panel without
-turning off the app. The shared rail preference stores app keys as
-`app:<app id>/<panel id>`; hiding the active app closes its panel. Restore
-hidden apps under **Extensions → PiChamber apps**. Hidden enabled apps keep
-that directory reachable even without a project, and on mobile its icon appears
-in the right workspace. App preferences are not session overflow entries.
+Their order is saved independently in `useUIStore.appPanelRailOrder`.
+Desktop and hosted-mobile app panels use the shared `extension-panel` context
+panel tab with target `app:<app id>/<panel id>`, so selecting one replaces the
+currently visible context surface rather than opening a second panel beside it.
+They share the context panel's header, resize, expand, close, and per-directory
+tab behavior. Without an effective directory, the shell uses
+`APP_PANEL_CONTEXT_KEY`. The app management directory is part of the shared
+Extensions surface. Dedicated mobile keeps apps inline in its workspace tab
+row. Settings controls enablement; the app API is independent of Pi extension
+state. Right-click an app icon (press and hold on phones) to hide that panel
+without turning off the app. Hiding an active app closes its context-panel tab;
+restore hidden apps under **Extensions → PiChamber apps**. App preferences are
+not session overflow entries.
 
 ## Panels
 

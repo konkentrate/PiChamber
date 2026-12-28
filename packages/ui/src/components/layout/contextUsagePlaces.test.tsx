@@ -6,7 +6,7 @@ import { useConfigStore } from '@/stores/useConfigStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { useAppState } from '@/components/apps/appState';
+import { APP_PANEL_CONTEXT_KEY, useAppState } from '@/components/apps/appState';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
 mock.module('@/components/chat/ChatContainer', () => ({ ChatContainer: () => null }));
@@ -66,7 +66,7 @@ test.each([
   await settle(() => useSessionUIStore.setState({ newSessionDraft: { open: false } as never }));
 });
 
-test('standalone app rail entries remain sortable and interactive without a selected directory', async () => {
+test('standalone app rail entries open in the shared context panel without a selected directory', async () => {
   useSessionUIStore.setState({ currentSessionId: null });
   useDirectoryStore.setState({ currentDirectory: '' });
   useUIStore.setState({ appPanelRailOrder: ['app:demo/page'] });
@@ -85,7 +85,12 @@ test('standalone app rail entries remain sortable and interactive without a sele
   expect(button).not.toBeNull();
   expect(button?.getAttribute('aria-disabled')).not.toBe('true');
   await page.click('Counter · blocks');
-  expect(useAppState.getState().selected).toMatchObject({ appId: 'demo', id: 'blocks' });
+  expect(useAppState.getState().selected).toBeNull();
+  expect(useUIStore.getState().contextPanelByDirectory[APP_PANEL_CONTEXT_KEY]).toMatchObject({
+    isOpen: true,
+    activeTabId: 'extension-panel:app:demo/blocks',
+    tabs: [{ mode: 'extension-panel', targetPath: 'app:demo/blocks', label: 'Counter · blocks' }],
+  });
 });
 
 test('the Context panel measures tool calls at their full length and opens a message as JSON', async () => {
@@ -96,4 +101,25 @@ test('the Context panel measures tool calls at their full length and opens a mes
   }
   await page.click('text + bash');
   expect(page.text()).toContain('"cacheRead": 3000');
+});
+
+test('a lone app panel follows the pointer during a drag without changing its category order', async () => {
+  useSessionUIStore.setState({ currentSessionId: null });
+  useDirectoryStore.setState({ currentDirectory: '' });
+  useUIStore.setState({ appPanelRailOrder: [] });
+  await open(<ContextPanelRail />);
+  await settle(() => useAppState.setState({
+    catalog: { apps: [{ id: 'demo', title: 'App API demo', enabled: true, panels: [{ id: 'blocks', title: 'Counter · blocks' }] }], unavailable: [] },
+    error: false,
+  } as never));
+  const button = page.container.querySelector('[aria-label="Counter · blocks"]');
+  expect(button).not.toBeNull();
+  await page.fire(button!, 'mousedown', { button: 0, buttons: 1, clientX: 20, clientY: 20 });
+  await page.fire(button!, 'mousemove', { buttons: 1, clientX: 20, clientY: 40 });
+  await settle(0);
+  expect(page.container.querySelector('.shadow-md')).not.toBeNull();
+  await page.fire(button!, 'mouseup', { button: 0, buttons: 0, clientX: 20, clientY: 40 });
+  await settle(0);
+  expect(page.container.querySelector('.shadow-md')).toBeNull();
+  expect(useUIStore.getState().appPanelRailOrder).toEqual([]);
 });

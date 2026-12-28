@@ -3,8 +3,9 @@ import { normalizeDirectoryPathKey } from '@/lib/directoryPathKey';
 import { createBrowserPages, sanitizeBrowserPages, type BrowserPages } from './browserPages';
 
 export type PendingDiffScope = 'all' | 'working' | 'staged' | 'turn' | 'branch';
-// `extension-panel` tabs show one rail panel (an extension's, or a native
-// plugin's); their `targetPath` is the rail id (`ext:<id>`, `plugin:<id>/<id>`).
+// `extension-panel` tabs show one rail panel (an extension's, a native
+// plugin's, or a standalone app's); their `targetPath` is the rail id
+// (`ext:<id>`, `plugin:<id>/<id>`, `app:<id>/<id>`).
 const CONTEXT_PANEL_MODES = [
   'git',
   'file',

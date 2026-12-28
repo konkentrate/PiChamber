@@ -3,11 +3,12 @@
  * tool views draw from (see `docs/plans/extension-panels.md`).
  *
  * A block is `{ component, props }`. The card components keep their props
- * (`extension-ui.ts` parses them); three more exist for panels and tool views:
- * `section` (a heading over child blocks), `items` (rows or cards that can
- * open a detail view), and `actions` (a row of buttons). The daemon checks
- * structure and size before anything is published; this side only drops what
- * it cannot draw. A component this build does not know becomes an `unknown`
+ * (`extension-ui.ts` parses them); `section` (a heading over child blocks),
+ * `items` (rows or cards that can open a detail view), and `actions` (a row
+ * of buttons) extend panels and tool views. Standalone apps also use the
+ * first-party `usage-card` block. Pi extension payloads are structurally
+ * checked by the daemon; app payloads arrive on their authenticated route.
+ * This side drops what it cannot draw. A component this build does not know becomes an `unknown`
  * block, drawn as one "Needs a newer PiChamber" line, so the rest of the panel
  * still shows.
  */
@@ -36,6 +37,24 @@ export type ExtensionItemState = 'done' | 'failed' | 'working' | 'waiting' | 'st
 /** An item's tile: an icon by name, or a model provider's logo. */
 export type ExtensionItemIcon = { name: string } | { provider: string };
 
+export interface ExtensionUsageWindow {
+  label: string;
+  percent: number;
+  resets?: string;
+  estimate?: string;
+}
+
+/** A first-party usage card used by standalone apps. */
+export interface ExtensionUsageCard {
+  component: 'usage-card';
+  title: string;
+  provider?: string;
+  description?: string;
+  message?: string;
+  windows: ExtensionUsageWindow[];
+  details: Array<{ label: string; value: string }>;
+}
+
 export interface ExtensionItem {
   id: string;
   title: string;
@@ -55,7 +74,8 @@ export interface ExtensionItem {
 
 export type ExtensionBlock =
   | ExtensionUiComponent
-  | { component: 'section'; title: string; count?: number; collapsed?: boolean; blocks: ExtensionBlock[] }
+  | ExtensionUsageCard
+  | { component: 'section'; title: string; count?: number; collapsed?: boolean; layout?: 'stack' | 'cards'; blocks: ExtensionBlock[] }
   | { component: 'items'; layout: 'list' | 'cards'; items: ExtensionItem[] }
   | { component: 'actions'; actions: ExtensionUiAction[] }
   | { component: 'unknown'; name: string };
@@ -133,6 +153,39 @@ const parseItemIcon = (raw: unknown): ExtensionItemIcon | undefined => {
   return provider && PROVIDER_PATTERN.test(provider) ? { provider } : undefined;
 };
 
+const parseUsageCard = (props: Record<string, unknown>): ExtensionUsageCard | null => {
+  const title = clip(props.title, 80);
+  if (!title) return null;
+  const provider = asString(props.provider);
+  const windows = asList(props.windows).slice(0, 8).flatMap((raw) => {
+    const window = asRecord(raw);
+    const label = clip(window?.label, 48);
+    const percent = asFiniteNumber(window?.percent);
+    if (!window || !label || percent === undefined) return [];
+    return [{
+      label,
+      percent: Math.min(100, Math.max(0, percent)),
+      resets: clip(window.resets, 80),
+      estimate: clip(window.estimate, 80),
+    }];
+  });
+  const details = asList(props.details).slice(0, 8).flatMap((raw) => {
+    const detail = asRecord(raw);
+    const label = clip(detail?.label, 48);
+    const value = clip(detail?.value, 120);
+    return label && value ? [{ label, value }] : [];
+  });
+  return {
+    component: 'usage-card',
+    title,
+    provider: provider && PROVIDER_PATTERN.test(provider) ? provider : undefined,
+    description: clip(props.description, 100),
+    message: clip(props.message, 240),
+    windows,
+    details,
+  };
+};
+
 const parseItem = (raw: unknown, depth: number, budget: Budget, seen: Set<string>): ExtensionItem | null => {
   const record = asRecord(raw);
   if (!record) return null;
@@ -173,6 +226,7 @@ const parseBlock = (raw: unknown, depth: number, budget: Budget): ExtensionBlock
         title,
         count: count === undefined ? undefined : Math.max(0, Math.round(count)),
         collapsed: props.collapsed === true || undefined,
+        layout: props.layout === 'cards' ? 'cards' : undefined,
         blocks: parseBlockList(asList(props.blocks), depth + 1, budget),
       };
     }
@@ -194,6 +248,8 @@ const parseBlock = (raw: unknown, depth: number, budget: Budget): ExtensionBlock
       const actions = parseActions(props.actions);
       return actions ? { component: 'actions', actions } : null;
     }
+    case 'usage-card':
+      return parseUsageCard(props);
     default:
       return parseProps(component, props) ?? { component: 'unknown', name: component.slice(0, 40) };
   }

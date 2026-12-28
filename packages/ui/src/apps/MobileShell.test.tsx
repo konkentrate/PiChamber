@@ -4,6 +4,7 @@ import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useGitHubScopeStore } from '@/stores/useGitHubScopeStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { selectAppPanel } from '@/components/apps/appState';
+import { useMobileAppActions } from './mobileAppContext';
 import type { PageElement } from '@/test-kit/dom';
 
 let back: () => boolean;
@@ -22,7 +23,8 @@ const shown = (name: string, visible: boolean) => <p>{`${name}${visible ? '' : '
 mock.module('@/components/views/ChatView', () => ({
   ChatView: () => {
     chatRenders += 1;
-    return <div><p>Chat</p><button>Send</button><div title="Code"><p>Long line</p></div></div>;
+    const mobileActions = useMobileAppActions();
+    return <div><p>Chat</p><button>Send</button><button onClick={() => mobileActions?.openFiles()}>Open file</button><button onClick={() => mobileActions?.openChanges({ diffPath: 'src/app.ts' })}>Open change</button><div title="Code"><p>Long line</p></div></div>;
   },
 }));
 mock.module('@/components/views/SettingsView', () => ({ SettingsView: ({ initialMobileStage }: { initialMobileStage: string }) => <p>{`Settings at ${initialMobileStage}`}</p> }));
@@ -133,6 +135,25 @@ test.each<[string, () => Promise<void>, string[]]>([
   await open(PHONE);
   await gesture();
   expect(openPanels()).toEqual(opened);
+});
+
+test('opening Files or Changes from chat leaves an app panel and shows the requested built-in surface', async () => {
+  await open(PHONE);
+  selectAppPanel({ appId: 'demo', id: 'page', title: 'Counter' });
+  await page.click('Workspace button');
+  expect(on('App pane').textContent).toBe('App pane');
+
+  await page.click('Open file');
+  expect(openPanels()).toEqual(['Workspace']);
+  expect(on('Files pane').textContent).toBe('Files pane');
+  expect(wholePage.has('App pane')).toBe(false);
+
+  selectAppPanel({ appId: 'demo', id: 'page', title: 'Counter' });
+  await settle();
+  await page.click('Open change');
+  expect(openPanels()).toEqual(['Workspace']);
+  expect(on('Changes pane at src/app.ts').textContent).toBe('Changes pane at src/app.ts');
+  expect(wholePage.has('App pane')).toBe(false);
 });
 
 test('tablet app tabs replace a built-in selection and switching back leaves the workspace open', async () => {

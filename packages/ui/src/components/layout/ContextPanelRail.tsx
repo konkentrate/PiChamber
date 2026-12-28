@@ -1,6 +1,6 @@
 import React from 'react';
-import { appPanelRailId, isAppPanelRailId, openAppPanelDirectory, reorderAppPanels, selectAppPanel, setAppPanelHidden, sortAppPanelsByRailOrder, useAppPanelVisibility, useAppState } from '@/components/apps/appState';
-import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { APP_PANEL_CONTEXT_KEY, appPanelRailId, isAppPanelRailId, reorderAppPanels, setAppPanelHidden, sortAppPanelsByRailOrder, useAppPanelVisibility } from '@/components/apps/appState';
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
@@ -95,8 +95,9 @@ const RailButton: React.FC<{
   tooltip?: React.ReactNode;
   menu?: React.ReactNode;
   sortable?: boolean;
+  hideWhileDragging?: boolean;
   onSelect: () => void;
-}> = ({ id, icon, label, description, active, number, count = 0, countLabel, dot, gauge, tooltip, menu, sortable = true, onSelect }) => {
+}> = ({ id, icon, label, description, active, number, count = 0, countLabel, dot, gauge, tooltip, menu, sortable = true, hideWhileDragging = false, onSelect }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !sortable });
   const button = (
     <Tooltip delayDuration={150}>
@@ -145,7 +146,7 @@ const RailButton: React.FC<{
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('relative', isDragging && 'z-10 opacity-70')}
+      className={cn('relative', isDragging && (hideWhileDragging ? 'opacity-0' : 'z-10 opacity-70'))}
     >
       {menu ? (
         <ContextMenu>
@@ -178,15 +179,15 @@ const useUnseenWidgets = (sessionId: string | null, showing: boolean): { any: bo
 
 export const ContextPanelRail: React.FC = () => {
   const appVisibility = useAppPanelVisibility();
-  const selectedApp = useAppState((state) => state.selected);
-  const appDirectoryOpen = useAppState((state) => state.directoryOpen);
   const appPanelRailOrder = useUIStore((state) => state.appPanelRailOrder);
   const visibleApps = sortAppPanelsByRailOrder(appVisibility.filter((entry) => !entry.hidden), appPanelRailOrder);
   const hiddenApps = appVisibility.some((entry) => entry.hidden);
+  const [draggedSingletonAppId, setDraggedSingletonAppId] = React.useState<string | null>(null);
   const directory = normalizeContextPanelDirectoryKey(useEffectiveDirectory() ?? '');
+  const panelDirectory = directory || APP_PANEL_CONTEXT_KEY;
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
   const isDraft = useSessionUIStore((state) => Boolean(state.newSessionDraft?.open));
-  const panelState = useUIStore((state) => state.contextPanelByDirectory[directory]);
+  const panelState = useUIStore((state) => state.contextPanelByDirectory[panelDirectory]);
   const railOrder = useUIStore((state) => state.contextRailOrder);
   const railHidden = useUIStore((state) => state.contextRailHidden);
   const { openContextSurface, openContextRailPanel, closeContextRailPanel, setContextRailPanelHidden, setContextRailOrder, setAppPanelRailOrder } = useUIStore.getState();
@@ -223,7 +224,13 @@ export const ContextPanelRail: React.FC = () => {
   );
   // Built-ins, Pi panels and standalone apps sort within their own groups.
   // Ids that are not on the rail keep their place, so a panel returns where it was.
+  // A singleton app group has no sorting transform, so give it a pointer-following overlay.
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    const id = String(active.id);
+    setDraggedSingletonAppId(visibleApps.length === 1 && isAppPanelRailId(id) ? id : null);
+  };
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setDraggedSingletonAppId(null);
     const [from, to] = [String(active.id), String(over?.id ?? '')];
     if (!to) return;
     if (isAppPanelRailId(from) || isAppPanelRailId(to)) {
@@ -296,10 +303,14 @@ export const ContextPanelRail: React.FC = () => {
     );
   });
   const surfaceCount = items.length - rail.length;
+  const draggedSingletonApp = visibleApps.length === 1 && visibleApps[0]
+    && appPanelRailId(visibleApps[0].panel) === draggedSingletonAppId ? visibleApps[0].panel : null;
+  const draggedSingletonAppActive = draggedSingletonApp !== null
+    && activeTab?.mode === 'extension-panel' && activeTab.targetPath === appPanelRailId(draggedSingletonApp);
 
   return (
     <nav aria-label="Panel surfaces" className="flex h-full w-11 flex-shrink-0 flex-col items-center gap-1 bg-background py-2">
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragCancel={() => setDraggedSingletonAppId(null)} onDragEnd={handleDragEnd}>
         <SortableContext items={items.slice(0, surfaceCount).map((item) => item.id)} strategy={verticalListSortingStrategy}>
           {buttons.slice(0, surfaceCount)}
         </SortableContext>
@@ -307,19 +318,30 @@ export const ContextPanelRail: React.FC = () => {
         <SortableContext items={visibleApps.map(({ panel }) => appPanelRailId(panel))} strategy={verticalListSortingStrategy}>
           {visibleApps.map(({ panel }) => (
             <RailButton key={appPanelRailId(panel)} id={appPanelRailId(panel)} icon={panel.icon ? resolvePanelIcon(panel.icon) : 'puzzle'}
-              label={panel.title} description={panel.appId} active={selectedApp?.appId === panel.appId && selectedApp.id === panel.id}
-              number={null} onSelect={() => selectAppPanel(panel)}
+              label={panel.title} description={panel.appId} active={activeTab?.mode === 'extension-panel' && activeTab.targetPath === appPanelRailId(panel)}
+              number={null} onSelect={() => openContextRailPanel(panelDirectory, appPanelRailId(panel), panel.title)}
+              hideWhileDragging={visibleApps.length === 1}
               menu={<ContextMenuItem onClick={() => setAppPanelHidden(panel, true)}><Icon name="eye-off" className="mr-2 size-3.5" />Hide from rail</ContextMenuItem>} />
           ))}
         </SortableContext>
-        {hiddenApps || appDirectoryOpen ? (
-          <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={appDirectoryOpen}
-            number={null} sortable={false} onSelect={openAppPanelDirectory} />
+        {hiddenApps ? (
+          <RailButton id="apps-directory" icon="plug-2" label="Extensions" description="PiChamber apps" active={activeTab?.mode === 'extensions'}
+            number={null} sortable={false} onSelect={() => openContextSurface(panelDirectory, 'extensions')} />
         ) : null}
         {rail.length > 0 ? <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-border/70" /> : null}
         <SortableContext items={rail.map((panel) => panel.railId)} strategy={verticalListSortingStrategy}>
           {buttons.slice(surfaceCount)}
         </SortableContext>
+        <DragOverlay dropAnimation={null}>
+          {draggedSingletonApp ? (
+            <div aria-hidden="true" className={cn(
+              'pointer-events-none flex h-9 w-9 items-center justify-center rounded-md opacity-70 shadow-md',
+              draggedSingletonAppActive ? 'bg-interactive-selection text-foreground' : 'text-muted-foreground',
+            )}>
+              <Icon name={draggedSingletonApp.icon ? resolvePanelIcon(draggedSingletonApp.icon) : 'puzzle'} className="size-[18px]" />
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
     </nav>
   );

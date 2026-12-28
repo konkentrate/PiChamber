@@ -3,11 +3,12 @@ import * as React from 'react';
 import { MarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { Icon } from '@/components/icon/Icon';
 import { WorkingMark } from '@/components/ui/WorkingMark';
-import type { ExtensionBlock, ExtensionItem } from '@/lib/pi/extension-blocks';
+import type { ExtensionBlock, ExtensionItem, ExtensionUsageCard as ExtensionUsageCardData } from '@/lib/pi/extension-blocks';
 import type { ExtensionUiComponent, ExtensionUiStep } from '@/lib/pi/extension-ui';
 import { cn } from '@/lib/utils';
 import { ExtensionActionRow } from './ExtensionActionButton';
 import { ExtensionItems } from './ExtensionItems';
+import { ExtensionUsageCard } from './ExtensionUsageCard';
 import { toneClasses, toneTextClasses } from './tones';
 
 const ExtensionProgress: React.FC<{ label?: string; value: number; max: number }> = ({ label, value, max }) => {
@@ -203,15 +204,21 @@ const ExtensionSection: React.FC<{
             ) : (
                 <header className="flex items-baseline gap-2 px-0.5">{heading}</header>
             )}
-            {collapsed ? null : <ExtensionBlocks {...childProps} blocks={block.blocks} />}
+            {collapsed ? null : (
+                <ExtensionBlocks
+                    {...childProps}
+                    className={block.layout === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2' : undefined}
+                    blocks={block.blocks}
+                />
+            )}
         </section>
     );
 };
 
 /**
- * Draws extension blocks: the card components, `section`, `items` and
- * `actions`. A component this build does not know draws one line, so the
- * rest still shows.
+ * Draws Pi extension and standalone-app blocks: card components, `section`,
+ * `items`, `actions`, and the app-only provider `usage-card`. A component this
+ * build does not know draws one line, so the rest still shows.
  */
 export const ExtensionBlocks: React.FC<ExtensionBlocksProps> = (props) => {
     const { blocks, sessionId, messageId, onOpenItem, canOpenItem = hasDetail, itemLayout, className } = props;
@@ -235,6 +242,8 @@ export const ExtensionBlocks: React.FC<ExtensionBlocksProps> = (props) => {
                         );
                     case 'actions':
                         return <ExtensionActionRow key={key} actions={block.actions} sessionId={sessionId} />;
+                    case 'usage-card':
+                        return <ExtensionUsageCard key={key} card={block as ExtensionUsageCardData} />;
                     case 'unknown':
                         return (
                             <p key={key} className="typography-micro text-muted-foreground">

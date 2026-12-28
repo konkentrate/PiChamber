@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
+import { APP_PANEL_CONTEXT_KEY } from '@/components/apps/appState';
 import { useUIStore } from '@/stores/useUIStore';
 
 describe('setContextRailPanelHidden', () => {
@@ -17,6 +18,13 @@ describe('setContextRailPanelHidden', () => {
     expect(useUIStore.getState().contextRailHidden).toEqual(['ext:crew']);
     expect(useUIStore.getState().contextPanelByDirectory['/work']?.tabs ?? []).toEqual([]);
     expect(useUIStore.getState().contextPanelByDirectory['/other']?.tabs ?? []).toEqual([]);
+  });
+
+  test('hiding a standalone app closes its shared no-project context tab', () => {
+    useUIStore.getState().openContextRailPanel(APP_PANEL_CONTEXT_KEY, 'app:calendar/month', 'Month', { toggle: false });
+    useUIStore.getState().setContextRailPanelHidden('app:calendar/month', true);
+    expect(useUIStore.getState().contextPanelByDirectory[APP_PANEL_CONTEXT_KEY]?.tabs).toEqual([]);
+    expect(useUIStore.getState().contextRailHidden).toEqual(['app:calendar/month']);
   });
 
   test('showing it again opens nothing', () => {

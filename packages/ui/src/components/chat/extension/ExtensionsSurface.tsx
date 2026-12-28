@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { AppPanelDirectory } from '@/components/apps/AppPanelDirectory';
-import { useEnabledAppPanels } from '@/components/apps/appState';
+import { APP_PANEL_CONTEXT_KEY, appPanelRailId, useEnabledAppPanels } from '@/components/apps/appState';
 import { PanelDirectoryRow, PanelDirectorySection } from '@/components/extensions/PanelDirectory';
 import { usePiSessionSnapshot } from '@/sync/pi-session-context';
 import { showingRailPanel, useRailPanels } from '@/components/extensions/railPanels';
@@ -95,7 +95,12 @@ export const ExtensionsSurface: React.FC<ExtensionsSurfaceProps> = ({ sessionId,
           ))}
         </PanelDirectorySection>
       ) : null}
-      <AppPanelDirectory />
+      <AppPanelDirectory onOpenPanel={(panel) => useUIStore.getState().openContextRailPanel(
+        directoryKey || APP_PANEL_CONTEXT_KEY,
+        appPanelRailId(panel),
+        panel.title,
+        { toggle: false },
+      )} />
       {widgets.length > 0 ? (
       <PanelDirectorySection title="Widgets" count={widgets.length}>
         {widgets.map(([key, widget]) => (
